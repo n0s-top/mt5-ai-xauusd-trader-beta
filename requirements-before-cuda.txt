@@ -45,7 +45,7 @@ narwhals==2.27.1
 networkx==3.6.1
 nodeenv==1.11.0
 numpy==2.4.6
-opentelemetry-api==1.45.1
+opentelemetry-api==1.45.2
 optuna==5.0.0
 packaging==26.3
 pandas==3.0.6
