@@ -82,7 +82,7 @@ simple-websocket==1.1.0
 six==1.17.0
 sortedcontainers==2.4.0
 SQLAlchemy==2.1.9
-stable_baselines3==2.9.0
+stable_baselines3==2.9.2
 starlette==1.10.0
 structlog==26.1.0
 sympy==1.14.0
