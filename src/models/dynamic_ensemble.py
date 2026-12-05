@@ -79,6 +79,7 @@ class DynamicEnsemble:
         self.smoothing_factor = smoothing_factor  # EMA decay
         self.max_swing = max_swing  # Cap on abrupt changes
         self.min_weight = min_weight  # Floor per model
+        self.history_window = history_window  # Rolling window length
 
         # Autonomous tracking state
         self._history: dict[str, deque[dict[str, Any]]] = {
@@ -394,6 +395,50 @@ class DynamicEnsemble:
 
     def get_weights(self) -> dict[str, float]:
         """Return current ensemble weights."""
+        return self.weights.copy()
+
+    def add_model(self, model_name: str, weight: float = 0.1) -> dict[str, float]:
+        """
+        Register an additional model into the ensemble at runtime.
+
+        Enables opt-in specialists (e.g. a gradient-boosted tree member) to join
+        an already-constructed ensemble without disturbing the default weighting
+        contract. The new model receives a rolling history window and its weight
+        is folded into the distribution, which is then renormalized to sum to 1.
+
+        Args:
+            model_name: Identifier of the model to add.
+            weight: Initial (pre-normalization) weight to assign to the model.
+
+        Returns:
+            The updated weight distribution (sums to 1.0).
+
+        Raises:
+            ValueError: If ``weight`` is negative.
+        """
+        if weight < 0.0:
+            raise ValueError("weight must be non-negative")
+
+        if model_name not in self.model_names:
+            self.model_names.append(model_name)
+
+        if model_name not in self._history:
+            self._history[model_name] = deque(maxlen=self.history_window)
+
+        weights = dict(self.weights)
+        weights[model_name] = weights.get(model_name, 0.0) + max(0.0, float(weight))
+
+        total = sum(weights.values())
+        if total <= 1e-9:
+            weights = dict.fromkeys(self.model_names, 1.0 / len(self.model_names))
+        else:
+            weights = {name: value / total for name, value in weights.items()}
+
+        self.weights = weights
+        self._target_weights[model_name] = weights[model_name]
+        self._prev_target_weights[model_name] = weights[model_name]
+
+        logger.debug("model_added_to_ensemble", model=model_name, weight=weights[model_name])
         return self.weights.copy()
 
     def __repr__(self) -> str:

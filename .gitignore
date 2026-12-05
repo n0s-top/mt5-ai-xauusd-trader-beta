@@ -64,6 +64,8 @@ logs/
 
 # Backups & Disaster Recovery
 backups/
+*.backup
+*.backup_*
 
 # Database
 *.db

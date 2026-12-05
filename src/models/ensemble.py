@@ -37,6 +37,7 @@ from src.models.dynamic_ensemble import DynamicEnsemble
 from src.models.lstm_model import LSTMModel
 from src.models.ppo_agent import PPOAgent
 from src.models.regime_detector import MarketRegime, RegimeInfo
+from src.models.xgboost_model import GradientBoostingModel
 
 logger = logging.getLogger(__name__)
 
@@ -85,6 +86,7 @@ class EnsembleModel(BaseModel):
         self.ppo_agent: Optional[PPOAgent] = None
         self.dreamer_agent: Optional[DreamerAgent] = None
         self.lstm_model: Optional[LSTMModel] = None
+        self.xgboost_model: Optional[GradientBoostingModel] = None
 
         self.consensus_threshold = consensus_threshold
 
@@ -121,6 +123,36 @@ class EnsembleModel(BaseModel):
         """Load Dreamer model from path."""
         self.dreamer_agent = DreamerAgent(model_path=path, device=self.device)
 
+    def load_xgboost(
+        self,
+        path: str | Path | None = None,
+        weight: float = 0.15,
+        backend: str = "auto",
+        input_dim: int = 140,
+    ) -> None:
+        """
+        Register a gradient-boosted-tree specialist as an ensemble member.
+
+        Opt-in: the default 3-model contract (PPO + Dreamer + LSTM) is preserved
+        until this method is called. Once loaded, the specialist participates in
+        weighted consensus with ``weight`` folded into the distribution.
+
+        Args:
+            path: Optional path to a persisted estimator (joblib format).
+            weight: Initial ensemble weight assigned to the specialist.
+            backend: Backend selection forwarded to :class:`GradientBoostingModel`.
+            input_dim: Number of input features expected by the specialist.
+        """
+        self.xgboost_model = GradientBoostingModel(
+            input_dim=input_dim, model_path=path, backend=backend, device=self.device
+        )
+        if self.xgboost_model.model is None:
+            logger.warning("XGBoost specialist unavailable; not added to ensemble.")
+            self.xgboost_model = None
+            return
+        self.dynamic_ensemble.add_model("xgboost", weight=weight)
+        logger.info("XGBoost specialist registered | weight=%.2f", weight)
+
     @property
     def weights(self) -> Dict[str, float]:
         """Expose weights from dynamic_ensemble."""
@@ -136,7 +168,7 @@ class EnsembleModel(BaseModel):
         total_drift = 0.0
         total_cal = 0.0
 
-        for name in self.ALGORITHMS:
+        for name in self.weights:
             m = self.dynamic_ensemble.calculate_metrics(name)
             w = weights.get(name, 0.0)
             total_acc += m.get("accuracy", 0.5) * w
@@ -159,7 +191,7 @@ class EnsembleModel(BaseModel):
         Record market outcome and update dynamic weights.
         This enables autonomous drift monitoring and adaptive rebalancing.
         """
-        for name in self.ALGORITHMS:
+        for name in self.weights:
             self.dynamic_ensemble.record_outcome(name, actual_direction)
 
         # Update weights based on the new history
@@ -456,6 +488,21 @@ class EnsembleModel(BaseModel):
                 self.dynamic_ensemble.record_prediction(
                     "lstm", votes["lstm"].direction, votes["lstm"].confidence
                 )
+
+        # XGBoost specialist prediction (opt-in)
+        if self.xgboost_model is not None:
+            with profile("inference_xgboost"):
+                try:
+                    votes["xgboost"] = self.xgboost_model.predict(
+                        features, regime_info=regime_info
+                    )
+                    self.dynamic_ensemble.record_prediction(
+                        "xgboost",
+                        votes["xgboost"].direction,
+                        votes["xgboost"].confidence,
+                    )
+                except Exception as e:
+                    logger.warning(f"XGBoost prediction failed: {e}")
 
         return self.aggregate_signals(
             votes, symbol=kwargs.get("symbol", "unknown"), regime_info=regime_info

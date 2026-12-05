@@ -16,6 +16,7 @@ if TYPE_CHECKING:
     from src.models.ppo_agent import PPOAgent
     from src.models.regime_detector import MarketRegime, RegimeDetector
     from src.models.transformer_model import TimeSeriesTransformer
+    from src.models.xgboost_model import GradientBoostingModel
 
 # Heavy AI dependencies are suppressed to allow CLI/Config functionality
 # in environments without torch/SB3 (e.g., some CI runners).
@@ -28,6 +29,7 @@ with contextlib.suppress(ImportError):
     from src.models.ppo_agent import PPOAgent
     from src.models.regime_detector import MarketRegime, RegimeDetector
     from src.models.transformer_model import TimeSeriesTransformer
+    from src.models.xgboost_model import GradientBoostingModel
 
 __all__ = [
     "BaseModel",
@@ -36,6 +38,7 @@ __all__ = [
     "DreamerAgent",
     "DynamicEnsemble",
     "EnsembleModel",
+    "GradientBoostingModel",
     "LSTMAttentionModel",
     "LSTMModel",
     "MarketRegime",
