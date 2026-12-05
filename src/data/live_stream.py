@@ -75,13 +75,16 @@ class MT5LiveStream:
     def closed_bars(self) -> list[Rate]:
         """Return newly closed bars since the previous call (forming bar dropped)."""
         try:
-            rates = self._rates_fn(self.symbol, self.timeframe, 3)
+            rates = self._rates_fn(self.symbol, self.timeframe, 50)
         except Exception as exc:
             logger.warning("live_stream_fetch_failed: %s", exc)
-            if self._reconnect():
-                return []
+            self._reconnect()
             return []
 
+        if rates is None:
+            logger.warning("live_stream_no_data_reconnecting")
+            self._reconnect()
+            return []
         if not rates:
             return []
         rates = sorted(rates, key=lambda r: r["time"])
