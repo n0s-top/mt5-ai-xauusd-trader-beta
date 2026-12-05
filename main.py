@@ -40,6 +40,7 @@ if TYPE_CHECKING:
     from src.trading.execution_filter import ExecutionFilter
     from src.trading.mt5_connector import MT5Connector
     from src.trading.risk_manager import RiskManager
+    from src.utils.device import resolve_device
 
 HAS_DEPENDENCIES = True
 BOOTSTRAP_ERROR = None
@@ -1700,7 +1701,7 @@ def main() -> int:
 
     # Model Factory based on configured algorithm
     if cfg.algorithm == "ensemble":
-        model = EnsembleModel(device="cpu", config=cfg, monitor=monitor)
+        model = EnsembleModel(device=resolve_device(cfg.device), config=cfg, monitor=monitor)
         ppo_path = args.model_dir / "ppo_xauusd.zip"
         lstm_path = args.model_dir / "lstm_xauusd.pt"
         if ppo_path.exists():
@@ -1726,7 +1727,7 @@ def main() -> int:
         log.warning(
             f"Algorithm {cfg.algorithm} not fully supported in main.py factory, falling back to Ensemble"
         )
-        model = EnsembleModel(device="cpu", monitor=monitor)
+        model = EnsembleModel(device=resolve_device(cfg.device), monitor=monitor)
 
     # Enterprise Health Gate
     health_checker = init_health_checker(
