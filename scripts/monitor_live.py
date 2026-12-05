@@ -16,7 +16,15 @@ import sys
 import time
 from datetime import datetime, timezone
 
-import MetaTrader5 as mt5
+try:
+    import MetaTrader5 as mt5
+except ImportError:
+    sys.exit(
+        "MetaTrader5 package is required (Windows only).\n"
+        "Install it in the SAME Python you run this script:\n"
+        "    python -m pip install MetaTrader5\n"
+        "Then run:  python scripts/monitor_live.py --symbol XAUUSDc"
+    )
 
 BUY = 0
 
