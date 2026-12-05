@@ -11,22 +11,30 @@ from src.trading.capital_allocator import (
     RejectionCode,
     StrategyConfig,
 )
+from src.trading.fill_model import FillModel, FillResult
+from src.trading.kelly import KellySizer
 from src.trading.mt5_connector import MT5Connector
 from src.trading.risk_engine import RiskDecision, RiskEngine
 from src.trading.safety_supervisor import ReconciliationResult, SafetySupervisor
+from src.trading.volatility_breaker import VolatilityBreaker, VolatilityState
 
 __all__ = [
     "AllocationRequest",
     "AllocationResult",
     "BacktestEngine",
     "CapitalAllocator",
+    "FillModel",
+    "FillResult",
+    "KellySizer",
     "MT5Connector",
     "PerformanceReport",
+    "ReconciliationResult",
     "RejectionCode",
     "RiskDecision",
     "RiskEngine",
-    "ReconciliationResult",
     "SafetySupervisor",
     "StrategyConfig",
     "TradeSignal",
+    "VolatilityBreaker",
+    "VolatilityState",
 ]

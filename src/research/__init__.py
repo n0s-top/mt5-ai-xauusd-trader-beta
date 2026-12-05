@@ -20,6 +20,11 @@ from src.research.hyperopt_walkforward import (
     WalkForwardOptimizer,
     WalkForwardResult,
 )
+from src.research.monte_carlo import (
+    block_bootstrap_paths,
+    max_drawdown,
+    monte_carlo_risk,
+)
 from src.research.purged_walk_forward import (
     bootstrap_ci,
     purge_train,
@@ -69,7 +74,10 @@ __all__ = [
     "WalkForwardConfig",
     "WalkForwardOptimizer",
     "WalkForwardResult",
+    "block_bootstrap_paths",
     "bootstrap_ci",
+    "max_drawdown",
+    "monte_carlo_risk",
     "purge_train",
     "purged_kfold",
     "walk_forward_splits",
