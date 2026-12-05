@@ -22,7 +22,7 @@ PIP_EXEC := $(shell if [ -f $(PIP) ]; then echo $(PIP); else echo pip3; fi)
 # Environment variables for execution
 RUN_PY := PYTHONPATH=. $(PYTHON_EXEC)
 
-.PHONY: help bootstrap resync doctor test lint audit demo demo-synthetic demo-rl clean init setup validate-config backtest report status emergency-stop daily-summary analytics
+.PHONY: help bootstrap resync doctor test lint audit demo demo-synthetic demo-rl clean init setup validate-config backtest pipeline-m15 report status emergency-stop daily-summary analytics
 
 help:
 	@echo "MT5 AI/ML Trading Bot - Developer Commands"
@@ -41,6 +41,7 @@ help:
 	@echo "init           : [ONE-COMMAND] Automated system initialization"
 	@echo "validate-config: [CONTRACT] Validate environment and .env"
 	@echo "backtest       : [ONE-COMMAND] Run standardized backtest"
+	@echo "pipeline-m15   : [ONE-COMMAND] M1 download -> resample M15 -> backtest"
 	@echo "report         : [DASHBOARD] Generate performance report"
 	@echo "status         : [DASHBOARD] View system health dashboard"
 	@echo "emergency-stop : [ONE-COMMAND] Immediate shutdown and position closure"
@@ -96,6 +97,10 @@ validate-config:
 backtest:
 	@echo "Running standardized backtest (Last 30 days)..."
 	$(RUN_PY) main.py --mode backtest --symbol XAUUSD --algo ensemble
+
+pipeline-m15:
+	@echo "Running M1 -> resample M15 -> backtest pipeline..."
+	$(RUN_PY) scripts/run_m15_pipeline.py --period 2025 --symbol XAUUSD
 
 report:
 	@echo "Generating performance report..."
