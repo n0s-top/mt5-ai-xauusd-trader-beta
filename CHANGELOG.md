@@ -208,6 +208,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **P4**: Tick/bar replay simulator (approximate forward test)
 - **data**: Yahoo Finance downloader (multi-source)
 - **strategy**: Regime-aware trend + purged WF/DSR/PBO evaluation
+- **data**: Free-data pipeline (quality + resample + time split + strategy ranking)
 
 ### Changed
 - Optimized `FeatureEngineer` technical analysis pipeline, achieving ~17% reduction in latency.
