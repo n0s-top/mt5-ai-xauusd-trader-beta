@@ -14,7 +14,6 @@ from __future__ import annotations
 import argparse
 import contextlib
 import os
-import re
 import sys
 import time
 from datetime import datetime, timezone
@@ -82,24 +81,8 @@ def _col(d: int) -> str:
     return G if d > 0 else R
 
 
-_ANSI = re.compile(r"\033\[[0-9;]*m")
-W = 60  # total visible panel width (including borders)
-
-
-def _vlen(s: str) -> int:
-    return len(_ANSI.sub("", s))
-
-
-def _pad(s: str, w: int) -> str:
-    return s + " " * max(0, w - _vlen(s))
-
-
 def _panel(title: str, lines: list[str]) -> list[str]:
-    head = f"┌─ {title} "
-    top = head + "─" * max(0, W - 2 - _vlen(head)) + "┐"
-    body = [f"│ {_pad(ln, W - 4)} │" for ln in lines]
-    bot = "└" + "─" * (W - 2) + "┘"
-    return [top, *body, bot]
+    return ["", f"{B}▌ {title}{X}", *lines]
 
 
 class Monitor:
