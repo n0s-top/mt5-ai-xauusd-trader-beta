@@ -10,6 +10,7 @@ from .event_intelligence import (
 )
 from .event_models import MacroEvent, RiskStatus
 from .multi_timeframe import MultiTimeframeDataProvider
+from .quality import assess_quality
 
 __all__ = [
     "EventCategory",
@@ -18,4 +19,5 @@ __all__ = [
     "MacroEvent",
     "MultiTimeframeDataProvider",
     "RiskStatus",
+    "assess_quality",
 ]
