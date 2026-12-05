@@ -201,6 +201,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Kelly sizing, volatility breaker, fill model, Monte Carlo risk
 - Kalman/OU regime classifier + SMC structure detector
 - **P0/P2**: GPU health check + Deflated Sharpe / PBO stats
+- **execution**: Idempotency, partial-fill handling, reconnect
 
 ### Changed
 - Optimized `FeatureEngineer` technical analysis pipeline, achieving ~17% reduction in latency.
