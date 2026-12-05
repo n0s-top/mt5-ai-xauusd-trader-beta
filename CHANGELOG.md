@@ -1738,6 +1738,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Update daily process integrity log [2026-09-16] (#1946)
 - Update daily PR triage and merge readiness checklist [2026-09-16] (#1945)
 - Chore(deps)(deps): bump pandas from 3.0.6 to 3.1.2 (#82)
+- **ci**: Fix all ruff errors and relax httpx pin
 
 ### Fixed
 - **Dependency Harmonization:** Aligned `python-socketio` version to 5.14.0 across `requirements.txt` and `pyproject.toml` to resolve synchronization mismatches.
