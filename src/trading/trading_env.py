@@ -180,19 +180,18 @@ class TradingEnv(gym.Env):
                     self.entry_price = current_price - (self.spread + self.slippage)
                     self.equity -= self.spread + self.slippage  # Immediate cost
 
-            elif action == 0:  # HOLD / CLOSE
+            elif action == 0 and self.position != 0:  # HOLD / CLOSE
                 # Implementation choice: 0 closes all positions
-                if self.position != 0:
-                    if self.position == 1:
-                        realized_pnl = (
-                            current_price - self.entry_price - (self.spread + self.slippage)
-                        )
-                    else:
-                        realized_pnl = (
-                            self.entry_price - current_price - (self.spread + self.slippage)
-                        )
-                    self.balance += realized_pnl
-                    self.position = 0
+                if self.position == 1:
+                    realized_pnl = (
+                        current_price - self.entry_price - (self.spread + self.slippage)
+                    )
+                else:
+                    realized_pnl = (
+                        self.entry_price - current_price - (self.spread + self.slippage)
+                    )
+                self.balance += realized_pnl
+                self.position = 0
 
             # Apply transaction cost penalty to reward if an action was taken
             # to prevent excessive switching/churn.
