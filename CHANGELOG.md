@@ -206,6 +206,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - One-command M15 pipeline (M1 download -> resample -> backtest)
 - **P0**: Separate CPU/CUDA config via cfg.device + resolve_device
 - **P4**: Tick/bar replay simulator (approximate forward test)
+- **data**: Yahoo Finance downloader (multi-source)
 
 ### Changed
 - Optimized `FeatureEngineer` technical analysis pipeline, achieving ~17% reduction in latency.
@@ -1816,6 +1817,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Align runtime and dependency pins
 - **resample**: Keep complete trailing bar, drop only genuinely partial bars
 - **ci**: Harmonize deps and apply ruff format (unblock CI)
+- **deps**: Httpx 0.29.0 -> 0.28.1 (python-telegram-bot requires <0.29)
 
 ### Security
 - Remove vulnerable socketio dependency chain
