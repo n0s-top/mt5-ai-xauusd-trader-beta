@@ -49,7 +49,9 @@ def _ema(vals: list[float], n: int) -> float:
 
 def _closes(symbol: str, tf: str, n: int = 60) -> list[float]:
     rates = mt5.copy_rates_from_pos(symbol, TF[tf], 0, n)
-    return [] if rates is None else [float(r[4]) for r in rates]
+    if rates is None or len(rates) < 2:
+        return []
+    return [float(r[4]) for r in rates[:-1]]  # drop the forming (unclosed) bar
 
 
 def _atr(symbol: str, n: int = 14) -> float:

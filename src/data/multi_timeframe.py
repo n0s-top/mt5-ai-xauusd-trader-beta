@@ -78,7 +78,12 @@ class MultiTimeframeDataProvider:
     def cutoff(self) -> pd.Timestamp:
         """Latest timestamp closed on ALL timeframes (the safe decision time)."""
         last_closed = [self._closed(tf).index.max() for tf in TF_MINUTES]
-        return min(ts for ts in last_closed if ts is not None)
+        valid = [ts for ts in last_closed if ts is not None]
+        if not valid:
+            raise ValueError(
+                "No closed candles available on any timeframe; cannot form a cutoff"
+            )
+        return min(valid)
 
     def snapshot(self) -> Dict[str, pd.DataFrame]:
         """

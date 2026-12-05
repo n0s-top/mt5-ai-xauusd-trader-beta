@@ -83,7 +83,7 @@ class TradingConfig(BaseSettings):
         default=5, ge=1, le=10, description="Maximum number of concurrent open positions permitted"
     )
     risk_per_trade: float = Field(
-        default=0.01,
+        default=0.005,
         ge=0.001,
         le=0.02,
         description="Fraction of account equity to risk per trade (e.g., 0.01 = 1%)",
@@ -103,7 +103,7 @@ class TradingConfig(BaseSettings):
         default=0.80, description="Halt trading at 80% margin utilization"
     )
     margin_liquidation_pct: float = Field(default=0.90, description="Automatic close at 90% margin")
-    max_drawdown: float = Field(default=0.30, description="Max Equity Drawdown (30%)")
+    max_drawdown: float = Field(default=0.20, description="Max Equity Drawdown (20%)")
 
     # Macro Risk Settings
     enable_macro_guard: bool = Field(
@@ -120,12 +120,12 @@ class TradingConfig(BaseSettings):
 
     # Daily Limits (Cascading)
     max_daily_loss: float = Field(
-        default=0.05, ge=0.01, le=0.06, description="Emergency Stop Level 4: 5% loss"
+        default=0.03, ge=0.01, le=0.06, description="Emergency Stop Level 4: 3% loss"
     )
-    daily_loss_lvl1: float = Field(default=0.02, description="Level 1 (Yellow Alert): 2% loss")
-    daily_loss_lvl2: float = Field(default=0.03, description="Level 2 (Orange Alert): 3% loss")
-    daily_loss_lvl3: float = Field(default=0.04, description="Level 3 (Red Alert): 4% loss")
-    daily_loss_hard_stop: float = Field(default=0.06, description="Hard Stop: 6% loss")
+    daily_loss_lvl1: float = Field(default=0.01, description="Level 1 (Yellow Alert): 1% loss")
+    daily_loss_lvl2: float = Field(default=0.02, description="Level 2 (Orange Alert): 2% loss")
+    daily_loss_lvl3: float = Field(default=0.025, description="Level 3 (Red Alert): 2.5% loss")
+    daily_loss_hard_stop: float = Field(default=0.04, description="Hard Stop: 4% loss")
     daily_win_cap: float = Field(default=0.10, description="Daily Win Cap: 10%")
     max_trades_per_day: int = Field(default=20, description="Max 20 trades per day")
     max_losing_streak: int = Field(default=3, description="Halt trading after 3 consecutive losses")
