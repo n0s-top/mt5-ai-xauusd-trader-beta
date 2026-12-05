@@ -211,6 +211,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **data**: Free-data pipeline (quality + resample + time split + strategy ranking)
 - **live**: Real-time closed-bar stream + live loop (dry-run default)
 - **strategy**: Add classic rule-based strategies to ranker (Donchian/Turtle, TSMOM-12M, MA200)
+- **P1**: Hybrid M15/M5/M1 signal engine with confidence gate + optional ensemble
 
 ### Changed
 - Optimized `FeatureEngineer` technical analysis pipeline, achieving ~17% reduction in latency.
