@@ -8,9 +8,17 @@ def assess_research(result, minimum_trades=30):
     assessment = {}
     for name, segments in result["results"].items():
         holdout = segments["holdout"]
-        incomplete = any(s.get("missing_decision_quotes", 0) or s.get("unknown_tick_windows", 0)
-                         or s.get("unresolved_positions", 0) for s in segments.values())
-        metrics = [holdout.get("expectancy_r"), holdout.get("profit_factor"), holdout.get("return_percent")]
+        incomplete = any(
+            s.get("missing_decision_quotes", 0)
+            or s.get("unknown_tick_windows", 0)
+            or s.get("unresolved_positions", 0)
+            for s in segments.values()
+        )
+        metrics = [
+            holdout.get("expectancy_r"),
+            holdout.get("profit_factor"),
+            holdout.get("return_percent"),
+        ]
         if incomplete:
             status = "INCOMPLETE_DATA"
         elif holdout["trades"] < minimum_trades:
@@ -21,6 +29,10 @@ def assess_research(result, minimum_trades=30):
             status = "NO_OBSERVED_EDGE"
         else:
             status = "REQUIRES_STRESS_AND_FORWARD_TEST"
-        assessment[name] = {"status": status, "minimum_trades": minimum_trades,
-                                "auto_promote": False, "live_profitability_verified": False}
+        assessment[name] = {
+            "status": status,
+            "minimum_trades": minimum_trades,
+            "auto_promote": False,
+            "live_profitability_verified": False,
+        }
     return assessment

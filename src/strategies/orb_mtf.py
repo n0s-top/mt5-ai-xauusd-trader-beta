@@ -32,9 +32,11 @@ class ORB5MTF(XAUUSDM1Scalper):
             return wait("Timezone-aware candle timestamps required")
         # Reuse OHLC, continuity, alignment, spread and abnormal-candle guards.
         baseline = super().predict(m1, m5, m15, spread=spread)
-        self.last_reference_safe = bool(baseline.direction or baseline.reason in {
-            "No valid setup", "Spread exceeds ATR budget", "Abnormal candle range"
-        })
+        self.last_reference_safe = bool(
+            baseline.direction
+            or baseline.reason
+            in {"No valid setup", "Spread exceeds ATR budget", "Abnormal candle range"}
+        )
         if not baseline.direction and baseline.reason != "No valid setup":
             return wait(baseline.reason)
         if spread is None:
@@ -66,12 +68,16 @@ class ORB5MTF(XAUUSDM1Scalper):
         if not all(ok for _, ok in checks):
             return wait("Waiting for rolling M1 breakout with timeframe agreement")
         stop = low - 0.1 * a.atr if direction == 1 else high + 0.1 * a.atr
-        self.last_levels = {"range_high": high, "range_low": low, "stop_buffer": float(.1 * a.atr)}
+        self.last_levels = {"range_high": high, "range_low": low, "stop_buffer": float(0.1 * a.atr)}
         distance = direction * (a.close - stop)
         self.last_setup = "ROLLING5_MTF_M1"
-        return ScalperSignal(direction, 0.6, float(stop),
-                             float(a.close + direction * distance * self.risk_reward),
-                             "Rolling five-bar M1 breakout + M5/M15; experimental")
+        return ScalperSignal(
+            direction,
+            0.6,
+            float(stop),
+            float(a.close + direction * distance * self.risk_reward),
+            "Rolling five-bar M1 breakout + M5/M15; experimental",
+        )
 
 
 class RollingM1M5(ORB5MTF):
@@ -86,7 +92,9 @@ class RollingM1M5(ORB5MTF):
         signal = super().predict(m1, m5, m15, spread=spread)
         if signal.direction:
             self.last_setup = "ROLLING5_M1_M5"
-            return replace(signal, reason="Rolling five-bar M1 breakout + M5 momentum; experimental")
+            return replace(
+                signal, reason="Rolling five-bar M1 breakout + M5 momentum; experimental"
+            )
         return signal
 
 
@@ -97,7 +105,7 @@ class ConfirmedM1M5(RollingM1M5):
 
     def __init__(self):
         super().__init__()
-        self.max_spread_atr = .10
+        self.max_spread_atr = 0.10
         self.max_candle_atr = 2.5
 
     def predict(self, m1, m5, m15, *, spread=None):
@@ -117,13 +125,25 @@ class ConfirmedM1M5(RollingM1M5):
         checks = [
             ("M5 ADX >= 20", trend.adx >= 20),
             ("M5 EMA21 slope agrees", direction * (trend.ema21 - b.ema21.iloc[-4]) > 0),
-            ("M5 slope window continuous", (m5.index[-4:].to_series().diff().dropna() == pd.Timedelta(minutes=5)).all()),
-            ("M1 body >= 40% of range", width > 0 and abs(last.close - last.open) >= .4 * width),
-            ("Breakout close >= 0.1 ATR beyond range", direction * (last.close - level) >= .1 * last.atr),
+            (
+                "M5 slope window continuous",
+                (m5.index[-4:].to_series().diff().dropna() == pd.Timedelta(minutes=5)).all(),
+            ),
+            ("M1 body >= 40% of range", width > 0 and abs(last.close - last.open) >= 0.4 * width),
+            (
+                "Breakout close >= 0.1 ATR beyond range",
+                direction * (last.close - level) >= 0.1 * last.atr,
+            ),
             ("M1 extension from EMA21 <= 1.5 ATR", abs(last.close - last.ema21) <= 1.5 * last.atr),
         ]
         self.last_checks.extend({"label": label, "passed": bool(ok)} for label, ok in checks)
         if not all(ok for _, ok in checks):
-            return ScalperSignal(0, 0, None, None, "Confirmation failed: " + "; ".join(label for label, ok in checks if not ok))
+            return ScalperSignal(
+                0,
+                0,
+                None,
+                None,
+                "Confirmation failed: " + "; ".join(label for label, ok in checks if not ok),
+            )
         self.last_setup = "CONFIRMED_ROLLING5_M1_M5"
         return signal

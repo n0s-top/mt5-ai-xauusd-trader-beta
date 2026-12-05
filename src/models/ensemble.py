@@ -501,9 +501,7 @@ class EnsembleModel(BaseModel):
         if self.xgboost_model is not None and self._is_model_enabled("xgboost"):
             with profile("inference_xgboost"):
                 try:
-                    votes["xgboost"] = self.xgboost_model.predict(
-                        features, regime_info=regime_info
-                    )
+                    votes["xgboost"] = self.xgboost_model.predict(features, regime_info=regime_info)
                     self.dynamic_ensemble.record_prediction(
                         "xgboost",
                         votes["xgboost"].direction,

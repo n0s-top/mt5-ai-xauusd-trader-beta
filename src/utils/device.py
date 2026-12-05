@@ -95,12 +95,7 @@ def autocast(enabled: bool = True, dtype: Any = None) -> Iterator[None]:
     Uses ``torch.autocast`` on CUDA devices and a no-op context otherwise, so
     callers can wrap inference unconditionally without branching.
     """
-    if (
-        enabled
-        and torch is not None
-        and cuda_available()
-        and hasattr(torch, "autocast")
-    ):
+    if enabled and torch is not None and cuda_available() and hasattr(torch, "autocast"):
         amp_dtype = dtype if dtype is not None else torch.float16
         with torch.autocast(device_type="cuda", dtype=amp_dtype):
             yield

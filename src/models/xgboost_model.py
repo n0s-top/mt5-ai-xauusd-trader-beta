@@ -283,9 +283,7 @@ class GradientBoostingModel(BaseModel):
         x = self._prepare_features(features)
         y = np.asarray(labels).astype(int).ravel()
         if x.shape[0] != y.shape[0]:
-            raise ValueError(
-                f"Feature/label mismatch: {x.shape[0]} samples vs {y.shape[0]} labels"
-            )
+            raise ValueError(f"Feature/label mismatch: {x.shape[0]} samples vs {y.shape[0]} labels")
         self.model.fit(x, y)
         self.logger.info("GradientBoostingModel trained | samples=%d", x.shape[0])
 

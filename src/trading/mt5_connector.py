@@ -589,7 +589,9 @@ class MT5Connector:
         volume = max(vmin, min(vmax, volume))
         return round(volume, 2)
 
-    def _check_stops(self, symbol: str, price: float, sl: Optional[float], tp: Optional[float]) -> None:
+    def _check_stops(
+        self, symbol: str, price: float, sl: Optional[float], tp: Optional[float]
+    ) -> None:
         """Reject the order if SL/TP violate the symbol stops level."""
         if not MT5_AVAILABLE or (sl is None and tp is None):
             return

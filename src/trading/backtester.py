@@ -440,7 +440,9 @@ class BacktestEngine:
         """
         direction = int(signal.direction)
         # Entry price adjusted for half-spread, slippage and latency cost.
-        entry_price = signal.entry_price + (direction * (self.spread / 2 + self.slippage + self._latency_slippage))
+        entry_price = signal.entry_price + (
+            direction * (self.spread / 2 + self.slippage + self._latency_slippage)
+        )
         sl, tp = signal.stop_loss, signal.take_profit
 
         # Subset future market data
@@ -549,9 +551,7 @@ class BacktestEngine:
         swap = signal.lot_size * self.swap_per_lot_per_day * days_held
         # Slippage cost is embedded in the fill prices; track it explicitly for reporting.
         slippage_cost = (
-            (2 * self.slippage + self._latency_slippage)
-            * signal.lot_size
-            * contract_multiplier
+            (2 * self.slippage + self._latency_slippage) * signal.lot_size * contract_multiplier
         )
         final_pnl = raw_pnl - commission - swap
         self.total_costs += commission + swap + slippage_cost

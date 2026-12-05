@@ -135,9 +135,7 @@ class PPOAgent(BaseModel):
                 pass  # Single observation, already valid.
             elif obs.ndim == len(expected_shape) + 1 and obs.shape[1:] == expected_shape:
                 pass  # Valid vectorized batch.
-            elif obs.size == int(np.prod(expected_shape)) and (
-                obs.ndim <= len(expected_shape) + 1
-            ):
+            elif obs.size == int(np.prod(expected_shape)) and (obs.ndim <= len(expected_shape) + 1):
                 # Reshape one observation only when element counts match.
                 obs = obs.reshape(expected_shape)
             else:

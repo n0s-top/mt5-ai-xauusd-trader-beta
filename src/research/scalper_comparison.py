@@ -150,7 +150,10 @@ def compare(
     if not all(math.isfinite(v) and v > 0 for v in settings) or not 0 < risk_percent <= 5:
         raise ValueError("Invalid tick size, risk or initial equity")
     if (
-        not all(math.isfinite(v) and v >= 0 for v in (stop_distance, slippage_ticks, fee_price, min_net_reward_risk))
+        not all(
+            math.isfinite(v) and v >= 0
+            for v in (stop_distance, slippage_ticks, fee_price, min_net_reward_risk)
+        )
         or max_hold < 1
     ):
         raise ValueError("Invalid cost or holding settings")
@@ -192,16 +195,25 @@ def compare(
         a = enriched["M1"]
         if use_prefilter and name == "session_engulfing":
             previous_close, previous_open = a.close.shift(), a.open.shift()
-            buy = ((previous_close < previous_open) & (a.close > a.open)
-                   & (a.open <= previous_close) & (a.close >= previous_open))
-            sell = ((previous_close > previous_open) & (a.close < a.open)
-                    & (a.open >= previous_close) & (a.close <= previous_open))
+            buy = (
+                (previous_close < previous_open)
+                & (a.close > a.open)
+                & (a.open <= previous_close)
+                & (a.close >= previous_open)
+            )
+            sell = (
+                (previous_close > previous_open)
+                & (a.close < a.open)
+                & (a.open >= previous_close)
+                & (a.close <= previous_open)
+            )
             decision = a.index + pd.Timedelta(minutes=1)
             london = decision.tz_convert("Europe/London")
             new_york = decision.tz_convert("America/New_York")
-            session = ((decision.weekday < 5)
-                       & (((london.hour >= 8) & (london.hour < 12))
-                          | ((new_york.hour >= 8) & (new_york.hour < 12))))
+            session = (decision.weekday < 5) & (
+                ((london.hour >= 8) & (london.hour < 12))
+                | ((new_york.hour >= 8) & (new_york.hour < 12))
+            )
             candidates = np.flatnonzero(((buy | sell) & session).to_numpy()) + 1
         if use_prefilter and name in ("orb5_mtf", "m1_m5_breakout", "m1_m5_confirmed"):
             high = a.high.shift().rolling(5, min_periods=5).max()
@@ -254,7 +266,11 @@ def compare(
                     continue
                 decision = bars.index[i]
                 frames = [
-                    enriched[key].iloc[max(0, positions[key][i] - getattr(strategy, "history_bars", 240)) : positions[key][i]]
+                    enriched[key].iloc[
+                        max(
+                            0, positions[key][i] - getattr(strategy, "history_bars", 240)
+                        ) : positions[key][i]
+                    ]
                     for key in ("M1", "M5", "M15")
                 ]
                 observed_quote = tick_replay.quote_at(decision) if tick_replay is not None else None
@@ -286,7 +302,9 @@ def compare(
                 total_cost = 2 * slippage_ticks * tick_size + fee_price
                 net_risk = direction * (plan["entry"] - plan["stop_loss"]) + total_cost
                 net_reward = direction * (plan["take_profit"] - plan["entry"]) - total_cost
-                if min_net_reward_risk and (net_risk <= 0 or net_reward / net_risk < min_net_reward_risk):
+                if min_net_reward_risk and (
+                    net_risk <= 0 or net_reward / net_risk < min_net_reward_risk
+                ):
                     cost_rejected_signals += 1
                     i += 1
                     continue

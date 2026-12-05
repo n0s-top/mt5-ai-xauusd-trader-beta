@@ -180,7 +180,7 @@ class TradingEnv(gym.Env):
                     self.entry_price = current_price - (self.spread + self.slippage)
                     self.equity -= self.spread + self.slippage  # Immediate cost
 
-            elif action == 0:  # HOLD / CLOSE  # noqa: SIM102 - keep close logic explicit
+            elif action == 0:  # HOLD / CLOSE
                 # Implementation choice: 0 closes all positions
                 if self.position != 0:
                     if self.position == 1:

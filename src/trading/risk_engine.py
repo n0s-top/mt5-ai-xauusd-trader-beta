@@ -125,12 +125,15 @@ class RiskEngine:
 
         # Layer 5: Symbol Allocation (Simplified for XAUUSD focus)
         if signal.symbol != self.cfg.symbol:
-            return RiskDecision(is_approved=False, reason=f"Symbol {signal.symbol} not in approved list")
+            return RiskDecision(
+                is_approved=False, reason=f"Symbol {signal.symbol} not in approved list"
+            )
 
         # Layer 6: Prediction Limits
         if signal.confidence < self.cfg.min_confidence:
             return RiskDecision(
-                is_approved=False, reason=f"Confidence {signal.confidence:.2f} below {self.cfg.min_confidence}"
+                is_approved=False,
+                reason=f"Confidence {signal.confidence:.2f} below {self.cfg.min_confidence}",
             )
 
         # Layer 7: Risk-Reward Validation (Min 1.5 R:R)
@@ -145,7 +148,9 @@ class RiskEngine:
         adjusted_lots = self.calculate_position_size(signal.symbol, market_data)
 
         if adjusted_lots < self.cfg.min_lot_size:
-            return RiskDecision(is_approved=False, reason=f"Calculated lot size {adjusted_lots} below minimum")
+            return RiskDecision(
+                is_approved=False, reason=f"Calculated lot size {adjusted_lots} below minimum"
+            )
 
         return RiskDecision(is_approved=True, reason="Approved", adjusted_lot_size=adjusted_lots)
 
@@ -275,9 +280,13 @@ class RiskEngine:
             else:  # SELL
                 net_lots -= vol
 
-        new_lots = signal.lot_size if signal.lot_size and signal.lot_size > 0 else self.cfg.min_lot_size
+        new_lots = (
+            signal.lot_size if signal.lot_size and signal.lot_size > 0 else self.cfg.min_lot_size
+        )
         net_lots += new_lots if signal.direction > 0 else -new_lots
-        price_estimate = signal.entry_price if signal.entry_price and signal.entry_price > 0 else 2300.0
+        price_estimate = (
+            signal.entry_price if signal.entry_price and signal.entry_price > 0 else 2300.0
+        )
         notional = abs(net_lots) * price_estimate * self.contract_size
         exposure_pct = notional / self.balance if self.balance > 0 else 1.0
 
@@ -287,7 +296,9 @@ class RiskEngine:
         self, signal: TradeSignal, open_positions: List[Dict[str, Any]], market_data: pd.DataFrame
     ) -> bool:
         """Layer 4: Total notional < 100% equity."""
-        new_lots = signal.lot_size if signal.lot_size and signal.lot_size > 0 else self.cfg.min_lot_size
+        new_lots = (
+            signal.lot_size if signal.lot_size and signal.lot_size > 0 else self.cfg.min_lot_size
+        )
         total_lots = sum(pos.get("volume", 0.0) for pos in open_positions) + new_lots
         price = market_data["close"].iloc[-1] if not market_data.empty else 2300.0
         total_notional = total_lots * price * self.contract_size
