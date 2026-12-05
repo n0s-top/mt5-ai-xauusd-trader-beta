@@ -209,6 +209,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **data**: Yahoo Finance downloader (multi-source)
 - **strategy**: Regime-aware trend + purged WF/DSR/PBO evaluation
 - **data**: Free-data pipeline (quality + resample + time split + strategy ranking)
+- **live**: Real-time closed-bar stream + live loop (dry-run default)
+- **strategy**: Add classic rule-based strategies to ranker (Donchian/Turtle, TSMOM-12M, MA200)
 
 ### Changed
 - Optimized `FeatureEngineer` technical analysis pipeline, achieving ~17% reduction in latency.
