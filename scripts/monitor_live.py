@@ -52,6 +52,28 @@ def _closes(symbol: str, tf: str, n: int = 60) -> list[float]:
     return [] if rates is None else [float(r[4]) for r in rates]
 
 
+def _atr(symbol: str, n: int = 14) -> float:
+    rates = mt5.copy_rates_from_pos(symbol, TF["M1"], 0, n + 1)
+    if rates is None or len(rates) < 2:
+        return 0.0
+    trs: list[float] = []
+    prev_close = None
+    for row in rates:
+        h, lo, c = float(row[1]), float(row[2]), float(row[4])
+        tr = (h - lo) if prev_close is None else max(h - lo, abs(h - prev_close), abs(lo - prev_close))
+        trs.append(tr)
+        prev_close = c
+    return sum(trs[-n:]) / len(trs[-n:]) if trs else 0.0
+
+
+def _forecast(symbol: str, direction: int, atr: float) -> tuple[float, float, float]:
+    tick = mt5.symbol_info_tick(symbol)
+    entry = (tick.ask if direction > 0 else tick.bid) if tick else 0.0
+    if direction > 0:
+        return entry, entry + 4 * atr, entry - 2 * atr
+    return entry, entry - 4 * atr, entry + 2 * atr
+
+
 def _signal(symbol: str, fast: int = 20, slow: int = 50) -> tuple[int, float, dict]:
     votes: dict[str, int] = {}
     for tf in ("M15", "M5", "M1"):
@@ -89,6 +111,18 @@ def _snapshot(symbol: str, fast: int, slow: int) -> str:
     vote_txt = "  ".join(f"{tf}:{_arrow(v).split()[1]}" for tf, v in votes.items())
     out.append(f"{B}│{X}  votes  {vote_txt}")
     out.append(f"{B}└──────────────────────────────────────────────────────┘{X}")
+
+    # Forecast panel (ATR-based entry / TP / SL)
+    atr = _atr(symbol)
+    entry, tp, sl = _forecast(symbol, direction, atr)
+    if entry > 0 and atr > 0:
+        out.append("")
+        out.append(f"{B}┌─ FORECAST (ATR {atr:.3f} · R:R 1:2) ────────────────────┐{X}")
+        out.append(
+            f"{B}│{X}  {C}Entry {entry:.3f}{X}   "
+            f"{G}TP {tp:.3f}{X}   {R}SL {sl:.3f}{X}"
+        )
+        out.append(f"{B}└──────────────────────────────────────────────────────┘{X}")
 
     # Account
     if acc:
