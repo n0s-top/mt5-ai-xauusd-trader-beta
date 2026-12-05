@@ -20,6 +20,12 @@ from src.research.hyperopt_walkforward import (
     WalkForwardOptimizer,
     WalkForwardResult,
 )
+from src.research.purged_walk_forward import (
+    bootstrap_ci,
+    purge_train,
+    purged_kfold,
+    walk_forward_splits,
+)
 from src.research.rare_event_simulator import (
     RareEventConfig,
     RareEventResult,
@@ -63,4 +69,8 @@ __all__ = [
     "WalkForwardConfig",
     "WalkForwardOptimizer",
     "WalkForwardResult",
+    "bootstrap_ci",
+    "purge_train",
+    "purged_kfold",
+    "walk_forward_splits",
 ]

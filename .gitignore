@@ -67,6 +67,9 @@ backups/
 *.backup
 *.backup_*
 
+# Reference / competitor sources (study only, never shipped)
+ref/
+
 # Database
 *.db
 !trades.db.example
