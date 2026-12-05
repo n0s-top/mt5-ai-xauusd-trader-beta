@@ -1821,6 +1821,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **ci**: Harmonize deps and apply ruff format (unblock CI)
 - **deps**: Httpx 0.29.0 -> 0.28.1 (python-telegram-bot requires <0.29)
 - **tests**: Symbol pattern lowercase + execution robustness (116->32 failures)
+- **kelly**: Replace hardcoded 0.58 win rate with neutral 0.50 prior
 
 ### Security
 - Remove vulnerable socketio dependency chain
