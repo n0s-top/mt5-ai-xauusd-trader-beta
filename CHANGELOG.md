@@ -200,6 +200,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **P1**: Purged walk-forward + embargo + purged k-fold + bootstrap CI
 - Kelly sizing, volatility breaker, fill model, Monte Carlo risk
 - Kalman/OU regime classifier + SMC structure detector
+- **P0/P2**: GPU health check + Deflated Sharpe / PBO stats
 
 ### Changed
 - Optimized `FeatureEngineer` technical analysis pipeline, achieving ~17% reduction in latency.
@@ -1739,6 +1740,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Update daily PR triage and merge readiness checklist [2026-09-16] (#1945)
 - Chore(deps)(deps): bump pandas from 3.0.6 to 3.1.2 (#82)
 - **ci**: Fix all ruff errors and relax httpx pin
+- Rewrite README to reflect current features and honest status
 
 ### Fixed
 - **Dependency Harmonization:** Aligned `python-socketio` version to 5.14.0 across `requirements.txt` and `pyproject.toml` to resolve synchronization mismatches.
