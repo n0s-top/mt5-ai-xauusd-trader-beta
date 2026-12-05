@@ -1824,6 +1824,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **deps**: Httpx 0.29.0 -> 0.28.1 (python-telegram-bot requires <0.29)
 - **tests**: Symbol pattern lowercase + execution robustness (116->32 failures)
 - **kelly**: Replace hardcoded 0.58 win rate with neutral 0.50 prior
+- **live P0**: Correct MT5Connector(config=), RiskEngine sizing, broker sync, SELL, success-only position
 
 ### Security
 - Remove vulnerable socketio dependency chain
