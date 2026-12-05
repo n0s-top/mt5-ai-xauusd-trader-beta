@@ -24,8 +24,10 @@ import pandas as pd
 
 from src.core.config import TradingConfig
 from src.data.live_stream import MT5LiveStream
-from src.strategies.hybrid import BUY, FLAT, SELL, HybridSignalEngine
+from src.strategies.hybrid import BUY, SELL, HybridSignalEngine
 from src.strategies.trend_regime import trend_regime_target
+
+FLAT = 0
 
 
 def _net_lots(connector, symbol: str) -> int:
