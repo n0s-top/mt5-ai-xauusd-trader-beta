@@ -216,6 +216,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **monitor**: Professional UI with clear BUY/SELL signal panel (M15/M5/M1 consensus + confidence, colors, UTF-8)
 - **monitor**: Live terminal dashboard (account, positions, tick/spread) read-only
 - **live**: --hybrid mode fuses M15/M5/M1 via HybridSignalEngine
+- **risk**: Local/broker position reconciliation (inspired by Leviathan, MIT)
 
 ### Changed
 - Optimized `FeatureEngineer` technical analysis pipeline, achieving ~17% reduction in latency.
