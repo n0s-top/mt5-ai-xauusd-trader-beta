@@ -11,7 +11,11 @@ License: MIT
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import sys
+import threading
+import time
+from collections import OrderedDict
 from contextlib import contextmanager
 from datetime import datetime
 from typing import TYPE_CHECKING, Any, Dict, List, Optional
@@ -117,6 +121,11 @@ class MT5Connector:
         self.metaapi_connection: Any | None = None
         self._is_initialized: bool = False
         self._background_tasks: set[asyncio.Task] = set()
+
+        # Execution idempotency: dedupe identical signals within a TTL window.
+        self._recent_orders: "OrderedDict[str, int]" = OrderedDict()
+        self._order_lock = threading.Lock()
+        self._idempotency_ttl = 300.0  # seconds
 
         # Circuit Breaker for connection, data retrieval and execution
         self.breaker = CircuitBreaker(
@@ -519,6 +528,40 @@ class MT5Connector:
             self._is_initialized = False
             raise MT5DataError(f"Unexpected tick retrieval error: {e}") from e
 
+    @staticmethod
+    def _order_key(signal: TradeSignal) -> str:
+        """Stable idempotency key for a signal (symbol/dir/price/sl/tp/lots)."""
+        raw = (
+            f"{signal.symbol}|{signal.direction}|{signal.entry_price}|"
+            f"{signal.stop_loss}|{signal.take_profit}|{signal.lot_size}"
+        )
+        return hashlib.sha1(raw.encode("utf-8")).hexdigest()[:16]
+
+    def _get_recent_order(self, key: str) -> Optional[int]:
+        """Return a recent ticket for ``key`` if still within the TTL window."""
+        now = time.monotonic()
+        with self._order_lock:
+            # Drop expired entries.
+            while self._recent_orders:
+                k, _ = next(iter(self._recent_orders.items()))
+                if now - self._recent_orders[k] > self._idempotency_ttl:
+                    self._recent_orders.pop(k, None)
+                else:
+                    break
+            return self._recent_orders.get(key)
+
+    def _remember_order(self, key: str, ticket: int) -> None:
+        with self._order_lock:
+            self._recent_orders[key] = time.monotonic()
+            while len(self._recent_orders) > 256:
+                self._recent_orders.popitem(last=False)
+
+    def reconnect(self) -> bool:
+        """Tear down and re-establish the MT5 connection (recovery after loss)."""
+        logger.warning("mt5_connector_reconnecting")
+        self.shutdown()
+        return self.initialize()
+
     def _resolve_filling(self, symbol: str) -> int:
         """Pick a filling mode supported by the symbol (IOC preferred, then FOK)."""
         if not MT5_AVAILABLE:
@@ -645,6 +688,12 @@ class MT5Connector:
         order_type = ORDER_TYPE_BUY if signal.direction > 0 else ORDER_TYPE_SELL
 
         if not self.use_metaapi:
+            key = self._order_key(signal)
+            existing = self._get_recent_order(key)
+            if existing is not None:
+                logger.info("order_placement_deduped", ticket=existing)
+                return existing
+
             # Note: get_tick is also wrapped by the breaker
             tick = self.get_tick(signal.symbol)
             price = tick["ask"] if order_type == ORDER_TYPE_BUY else tick["bid"]
@@ -698,12 +747,20 @@ class MT5Connector:
                 is_retriable = result.retcode not in NON_RETRIABLE_RETCODES
                 raise MT5ExecutionError(error_msg, is_retriable=is_retriable)
 
+            filled = float(getattr(result, "volume", volume) or volume)
+            if filled + 1e-9 < volume:
+                logger.warning(
+                    "order_partial_fill", requested=volume, filled=filled, symbol=signal.symbol
+                )
+
+            self._remember_order(key, int(result.order))
             logger.info(
                 "order_placement_success",
                 symbol=signal.symbol,
                 ticket=result.order,
                 deal=result.deal,
                 price=result.price,
+                filled=filled,
             )
             return int(result.order)
         else:
