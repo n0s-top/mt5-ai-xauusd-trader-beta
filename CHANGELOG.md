@@ -197,6 +197,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **P0**: MTF data provider, risk sizing fix, MT5 execution hardening, lint cleanup
 - M1->M15 resampler for fast backtests (avoid heavy tick data)
 - Tick data tooling for backtesting
+- **P1**: Purged walk-forward + embargo + purged k-fold + bootstrap CI
 
 ### Changed
 - Optimized `FeatureEngineer` technical analysis pipeline, achieving ~17% reduction in latency.
