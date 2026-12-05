@@ -194,6 +194,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Add M1 forecast, ORB/MTF, session engulfing, and strategy selection modules
 - Add MT5 AI XAUUSD trading assistant and strategies
 - Institutional cost model (slippage/swap/latency) + online monitor integration
+- **P0**: MTF data provider, risk sizing fix, MT5 execution hardening, lint cleanup
+- M1->M15 resampler for fast backtests (avoid heavy tick data)
+- Tick data tooling for backtesting
 
 ### Changed
 - Optimized `FeatureEngineer` technical analysis pipeline, achieving ~17% reduction in latency.
@@ -1798,6 +1801,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **config**: Properly fix mt5_login syntax error from previous commit
 - **config**: Add default=0 to mt5_login for test compatibility
 - Align runtime and dependency pins
+- **resample**: Keep complete trailing bar, drop only genuinely partial bars
 
 ### Security
 - Remove vulnerable socketio dependency chain
