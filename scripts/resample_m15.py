@@ -60,11 +60,13 @@ def resample(frame: pd.DataFrame, rule: str) -> tuple[pd.DataFrame, dict]:
     if "spread" in frame.columns:
         agg["spread"] = "mean"
 
-    grouped = frame.resample(rule, label="left", closed="left", origin="epoch").agg(agg)
-    grouped = grouped.dropna(subset=OHLC)
+    resampler = frame.resample(rule, label="left", closed="left", origin="epoch")
+    grouped = resampler.agg(agg).dropna(subset=OHLC)
 
-    # Drop the trailing partial bar (incomplete relative to the rule).
-    if len(grouped) > 1:
+    # Drop the trailing bar only if it is genuinely partial (fewer rows than a
+    # typical bar). Complete final bars are kept.
+    counts = resampler.size().reindex(grouped.index)
+    if len(grouped) > 1 and counts.iloc[-1] < counts.median():
         grouped = grouped.iloc[:-1]
 
     gaps = grouped.index.to_series().diff().dropna()
