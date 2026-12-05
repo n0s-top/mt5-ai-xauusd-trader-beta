@@ -33,7 +33,7 @@ def test_trade_signal_invalid_symbol():
     """Verify SYMBOL_PATTERN enforcement."""
     with pytest.raises(ValidationError) as exc:
         TradeSignal(
-            symbol="xauusd",  # Must be uppercase
+            symbol="XAU@USD",  # Invalid character
             direction=SignalDirection.BUY,
             entry_price=2300.0,
             stop_loss=2290.0,

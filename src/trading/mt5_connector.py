@@ -543,16 +543,17 @@ class MT5Connector:
         with self._order_lock:
             # Drop expired entries.
             while self._recent_orders:
-                k, _ = next(iter(self._recent_orders.items()))
-                if now - self._recent_orders[k] > self._idempotency_ttl:
+                k, (_, ts) = next(iter(self._recent_orders.items()))
+                if now - ts > self._idempotency_ttl:
                     self._recent_orders.pop(k, None)
                 else:
                     break
-            return self._recent_orders.get(key)
+            entry = self._recent_orders.get(key)
+            return entry[0] if entry is not None else None
 
     def _remember_order(self, key: str, ticket: int) -> None:
         with self._order_lock:
-            self._recent_orders[key] = time.monotonic()
+            self._recent_orders[key] = (ticket, time.monotonic())
             while len(self._recent_orders) > 256:
                 self._recent_orders.popitem(last=False)
 
@@ -581,9 +582,12 @@ class MT5Connector:
         info = mt5.symbol_info(symbol)
         if info is None:
             return volume
-        step = getattr(info, "volume_step", 0.01) or 0.01
-        vmin = getattr(info, "volume_min", step)
-        vmax = getattr(info, "volume_max", volume)
+        try:
+            step = float(getattr(info, "volume_step", 0.01) or 0.01)
+            vmin = float(getattr(info, "volume_min", step))
+            vmax = float(getattr(info, "volume_max", volume))
+        except (TypeError, ValueError):
+            return volume
         if step > 0:
             volume = round(volume / step) * step
         volume = max(vmin, min(vmax, volume))
@@ -598,7 +602,12 @@ class MT5Connector:
         info = mt5.symbol_info(symbol)
         if info is None:
             return
-        stops_level = getattr(info, "trade_stops_level", 0) * getattr(info, "point", 0.0)
+        try:
+            stops_level = float(getattr(info, "trade_stops_level", 0)) * float(
+                getattr(info, "point", 0.0)
+            )
+        except (TypeError, ValueError):
+            return
         if stops_level <= 0:
             return
         if sl is not None and abs(price - sl) < stops_level:
@@ -749,7 +758,12 @@ class MT5Connector:
                 is_retriable = result.retcode not in NON_RETRIABLE_RETCODES
                 raise MT5ExecutionError(error_msg, is_retriable=is_retriable)
 
-            filled = float(getattr(result, "volume", volume) or volume)
+            try:
+                filled = float(getattr(result, "volume", volume))
+            except (TypeError, ValueError):
+                filled = float(volume)
+            if filled <= 0:
+                filled = float(volume)
             if filled + 1e-9 < volume:
                 logger.warning(
                     "order_partial_fill", requested=volume, filled=filled, symbol=signal.symbol

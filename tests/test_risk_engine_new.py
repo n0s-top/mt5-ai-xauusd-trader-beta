@@ -23,8 +23,13 @@ def test_daily_loss_breaker(risk_engine):
 
 def test_calculate_position_size(risk_engine):
     data = pd.DataFrame({"atr": [1.0] * 100, "close": [2300.0] * 100})
-    size = risk_engine.calculate_position_size("XAUUSD", data)
-    assert size >= 0.01
+    # With $10k equity the min lot (0.01) exceeds the max-position cap, so the
+    # size is rejected (0.0) rather than forced UP beyond the risk budget.
+    assert risk_engine.calculate_position_size("XAUUSD", data) == 0.0
+    # With sufficient equity a positive, capped size is returned.
+    cfg = TradingConfig(MT5_PASSWORD="test", MT5_SERVER="test")
+    big = RiskEngine(cfg, 1_000_000.0)
+    assert big.calculate_position_size("XAUUSD", data) >= 0.01
 
 
 def test_validate_signal_rejection(risk_engine):
@@ -37,7 +42,7 @@ def test_validate_signal_rejection(risk_engine):
         entry_price=2300.0,
         stop_loss=2290.0,
         take_profit=2320.0,
-        lot_size=0.1,
+        lot_size=0.01,
         algorithm="ppo",
         confidence=0.4,  # Below default 0.55
     )
