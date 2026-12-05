@@ -155,10 +155,14 @@ def _prepare_trade_signal(
         approved_risk = alloc_result.allocated_risk_pct
 
     # 3. Lot Sizing
+    # Use a NEUTRAL win-rate prior (0.50): do not assume an edge that has not
+    # been realized. KellySizer applies fractional-Kelly + a hard cap, so an
+    # overstated win rate cannot inflate risk. Replace with realized win rate
+    # (with sample-size shrinkage) once the strategy has a verified track record.
     lot_size = (
         risk.size_position(
             cfg.symbol,
-            win_rate=0.58,
+            win_rate=0.50,
             avg_win=4 * atr,
             avg_loss=2 * atr,
         )
