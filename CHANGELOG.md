@@ -199,6 +199,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Tick data tooling for backtesting
 - **P1**: Purged walk-forward + embargo + purged k-fold + bootstrap CI
 - Kelly sizing, volatility breaker, fill model, Monte Carlo risk
+- Kalman/OU regime classifier + SMC structure detector
 
 ### Changed
 - Optimized `FeatureEngineer` technical analysis pipeline, achieving ~17% reduction in latency.
