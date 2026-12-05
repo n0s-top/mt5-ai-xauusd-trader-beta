@@ -45,6 +45,26 @@ def _rsi(close, n=2, up=200):
     return _shift(np.where((rsi < 10) & trend, BUY, 0.0))
 
 
+def _donchian(high, low, entry=20, exit_n=10):
+    h = pd.Series(high)
+    lo = pd.Series(low)
+    upper = h.rolling(entry).max().shift(1)
+    lower = lo.rolling(exit_n).min().shift(1)
+    pos = np.where(h > upper, BUY, np.where(lo < lower, SELL, np.nan))
+    pos = pd.Series(pos).ffill().fillna(0.0).to_numpy()
+    return _shift(pos)
+
+
+def _tsmom(close, lookback=252):
+    s = pd.Series(close)
+    return _shift(np.where(s > s.shift(lookback), BUY, 0.0))
+
+
+def _ma(close, n=200):
+    s = pd.Series(close)
+    return _shift(np.where(s > s.rolling(n).mean(), BUY, 0.0))
+
+
 def _evaluate(target, ret, cost_per):
     changes = np.abs(np.diff(np.concatenate([[0.0], target])))
     pnl = target * ret - changes * cost_per
@@ -69,13 +89,22 @@ def main(argv: list[str] | None = None) -> int:
     path = Path(args.bars)
     bars = pd.read_parquet(path) if path.suffix == ".parquet" else pd.read_csv(path)
     close = bars["close"].to_numpy(float)
+    high = bars["high"].to_numpy(float) if "high" in bars.columns else close
+    low = bars["low"].to_numpy(float) if "low" in bars.columns else close
     ret = pd.Series(close).pct_change().fillna(0.0).to_numpy()
     cost_per = (args.spread / 2 + args.slippage) * args.lots * args.contract + args.lots * args.commission
 
-    strategies = {"EMA10/40": _ema(close, 10, 40), "EMA20/50": _ema(close, 20, 50),
-                  "EMA50/200": _ema(close, 50, 200), "Bollinger": _bollinger(close),
-                  "RSI2-pullback": _rsi(close),
-                  "TrendRegime": trend_regime_target(close, close, close, periods=252)}
+    strategies = {
+        "EMA10/40": _ema(close, 10, 40),
+        "EMA20/50": _ema(close, 20, 50),
+        "EMA50/200": _ema(close, 50, 200),
+        "Bollinger": _bollinger(close),
+        "RSI2-pullback": _rsi(close),
+        "TrendRegime": trend_regime_target(close, close, close, periods=252),
+        "Donchian20/10": _donchian(high, low, 20, 10),
+        "TSMOM-12M": _tsmom(close, 252),
+        "MA200": _ma(close, 200),
+    }
 
     rows = []
     for name, tgt in strategies.items():
