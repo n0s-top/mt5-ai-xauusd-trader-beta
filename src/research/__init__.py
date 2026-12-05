@@ -51,6 +51,7 @@ from src.research.stats import (
     sharpe_ratio,
 )
 from src.research.stress_lab import StressLab, StressScenario, StressTestMetrics
+from src.research.tick_replay import ReplayResult, ema_target, replay
 
 __all__ = [
     "BenchmarkEvaluator",
@@ -69,6 +70,7 @@ __all__ = [
     "RareEventResult",
     "RareEventSimulator",
     "RareEventType",
+    "ReplayResult",
     "ResearchReport",
     "ResearchReporter",
     "RiskFilteredBaseline",
@@ -82,11 +84,13 @@ __all__ = [
     "block_bootstrap_paths",
     "bootstrap_ci",
     "deflated_sharpe",
+    "ema_target",
     "max_drawdown",
     "monte_carlo_risk",
     "probability_of_overfitting",
     "purge_train",
     "purged_kfold",
+    "replay",
     "sharpe_ratio",
     "walk_forward_splits",
 ]

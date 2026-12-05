@@ -1,124 +1,178 @@
-"""Replay observable bid/ask events; missing paths are unknown, never assumed flat."""
+"""
+MT5 AI/ML Trading Bot - Enterprise Edition
+src/research/tick_replay.py
 
-import math
+Event-driven tick/bar replay simulator (approximate forward test).
+
+Replays historical bars/ticks through a target-position series using the SAME
+cost model as live (half-spread + slippage + commission) and optional intrabar
+SL/TP (stop-assumed-first). This approximates a 3-6 month forward test in
+seconds, without waiting for real time.
+
+Look-ahead safety: the engine executes ``target[i]`` at the CLOSE of bar ``i``;
+callers MUST pass a target that was computable from information up to bar
+``i-1`` (use :func:`ema_target`, which shifts by one bar).
+
+Author : triqbit
+License: MIT
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
 
 import numpy as np
 import pandas as pd
 
+__all__ = ["ReplayResult", "ema_target", "replay"]
 
-class TickReplay:
-    def __init__(self, ticks, max_gap_seconds=30):
-        data = pd.DataFrame(ticks).copy()
-        if not {"time_msc", "bid", "ask"}.issubset(data):
-            raise ValueError("Ticks require time_msc, bid, ask")
-        data["time_msc"] = pd.to_numeric(data["time_msc"], errors="raise")
-        if (
-            data.empty
-            or not np.isfinite(data[["time_msc", "bid", "ask"]].to_numpy(dtype=float)).all()
-        ):
-            raise ValueError("Empty or nonfinite ticks")
-        if (data["time_msc"] % 1 != 0).any():
-            raise ValueError("Tick time_msc must be integer milliseconds")
-        data.index = pd.to_datetime(data["time_msc"], unit="ms", utc=True)
-        if (
-            not data.index.is_monotonic_increasing
-            or (data["bid"] <= 0).any()
-            or (data["ask"] < data["bid"]).any()
-        ):
-            raise ValueError("Ticks must be ordered, positive and have ask >= bid")
-        if not math.isfinite(max_gap_seconds) or max_gap_seconds <= 0:
-            raise ValueError("Tick gap threshold must be positive")
-        self.data = data
-        self.max_gap = pd.Timedelta(seconds=max_gap_seconds)
+BUY = 1.0
+SELL = -1.0
+FLAT = 0.0
 
-    def quote_at(self, when):
-        i = self.data.index.searchsorted(when, side="right") - 1
-        if i < 0 or when - self.data.index[i] > pd.Timedelta(seconds=15):
-            return None
-        row = self.data.iloc[i]
-        return {"bid": float(row["bid"]), "ask": float(row["ask"]), "time": self.data.index[i]}
 
-    def simulate(
-        self, bars, start, end, plan, *, quote_time, slippage=0.0, fee_price=0.0, max_hold=120
-    ):
-        decision = bars.index[start]
-        expiry = min(
-            decision + pd.Timedelta(seconds=15), quote_time.floor("s") + pd.Timedelta(seconds=15)
-        )
-        boundary = bars.index[end] if end < len(bars) else bars.index[-1] + pd.Timedelta(minutes=1)
-        begin = self.data.index.searchsorted(decision, side="left")
-        pending_end = self.data.index.searchsorted(min(expiry, boundary), side="left")
-        coverage_end = min(pending_end, len(self.data) - 1)
-        prior = self.data.index.searchsorted(quote_time, side="right") - 1
-        begin = max(begin, prior + 1)
-        covered = self.data.index[-1] >= min(expiry, boundary)
-        if (
-            prior < 0
-            or not covered
-            or (
-                self.data.index[prior : coverage_end + 1].to_series().diff().dropna() > self.max_gap
-            ).any()
-        ):
-            return {"unknown": True, "filled": False, "reason": "Incomplete pending tick window"}
-        buy = plan["side"] == "BUY"
-        direction = 1 if buy else -1
-        trigger, stop, target = plan["entry"], plan["stop_loss"], plan["take_profit"]
-        entry_index = None
-        for i in range(begin, pending_end):
-            price = float(self.data.iloc[i]["ask" if buy else "bid"])
-            if direction * (price - trigger) >= 0:
-                entry_index = i
-                entry = price + direction * slippage
-                break
-        if entry_index is None:
-            return None
-        risk = direction * (entry - stop) + slippage + fee_price
-        if not math.isfinite(risk) or risk <= 0:
-            return {"unknown": True, "filled": True, "reason": "Invalid risk at tick fill"}
-        entry_time = self.data.index[entry_index]
-        deadline = min(entry_time + pd.Timedelta(minutes=max_hold), boundary)
-        stop_index = self.data.index.searchsorted(deadline, side="left")
-        exit_price = None
-        last_processed = entry_index
-        reason = "SEGMENT_END" if deadline == boundary else "TIMEOUT"
-        for i in range(entry_index, min(stop_index + 1, len(self.data))):
-            timestamp = self.data.index[i]
-            if timestamp >= boundary:
-                break
-            if i > entry_index and timestamp - self.data.index[i - 1] > self.max_gap:
-                return {"unknown": True, "filled": True, "reason": "Tick gap while position open"}
-            last_processed = i
-            price = float(self.data.iloc[i]["bid" if buy else "ask"])
-            if direction * (price - stop) <= 0:
-                exit_price, reason = price - direction * slippage, "SL"
-                break
-            if direction * (price - target) >= 0:
-                exit_price, reason = target - direction * slippage, "TP"
-                break
-            exit_price = price - direction * slippage
-            if timestamp >= deadline:
-                break
-        if exit_price is None:
-            return {"unknown": True, "filled": True, "reason": "Missing exit quotes"}
-        if reason in ("TIMEOUT", "SEGMENT_END") and (
-            self.data.index[-1] < deadline
-            or deadline - self.data.index[last_processed] > self.max_gap
-        ):
-            return {"unknown": True, "filled": True, "reason": "Incomplete timeout tick coverage"}
-        # i can point at the first next-segment event: retain the last in-segment quote.
-        i = last_processed
-        exit_time = self.data.index[i]
-        exit_bar = max(start, min(end - 1, bars.index.searchsorted(exit_time, side="right") - 1))
+@dataclass
+class ReplayResult:
+    bars: int = 0
+    trades: int = 0
+    net_pnl: float = 0.0
+    gross_pnl: float = 0.0
+    costs: float = 0.0
+    win_rate: float = 0.0
+    profit_factor: float = 0.0
+    expectancy: float = 0.0
+    max_drawdown: float = 0.0
+    sharpe: float = 0.0
+    equity_curve: list[float] = field(default_factory=list)
+
+    def to_dict(self) -> dict[str, float | int]:
         return {
-            "entry_time_utc": entry_time.isoformat(),
-            "exit_time_utc": exit_time.isoformat(),
-            "exit_index": int(exit_bar),
-            "side": plan["side"],
-            "entry": entry,
-            "stop_loss": stop,
-            "take_profit": target,
-            "exit_price": exit_price,
-            "outcome": reason,
-            "ambiguous_path": self.data.index[entry_index : i + 1].has_duplicates,
-            "net_r": (direction * (exit_price - entry) - fee_price) / risk,
+            "bars": self.bars,
+            "trades": self.trades,
+            "net_pnl": self.net_pnl,
+            "gross_pnl": self.gross_pnl,
+            "costs": self.costs,
+            "win_rate": self.win_rate,
+            "profit_factor": self.profit_factor,
+            "expectancy": self.expectancy,
+            "max_drawdown": self.max_drawdown,
+            "sharpe": self.sharpe,
         }
+
+
+def ema_target(close: np.ndarray, fast: int = 20, slow: int = 50) -> np.ndarray:
+    """EMA-crossover target position, shifted 1 bar to avoid look-ahead."""
+    s = pd.Series(close)
+    sig = np.where(s.ewm(span=fast, adjust=False).mean() > s.ewm(span=slow, adjust=False).mean(), BUY, SELL)
+    return np.concatenate([[FLAT], sig[:-1]])  # act on the NEXT bar
+
+
+def replay(
+    bars: pd.DataFrame,
+    target: np.ndarray,
+    lots: float = 0.1,
+    spread: float = 0.4,
+    slippage: float = 0.1,
+    commission: float = 7.0,
+    contract: float = 100.0,
+    price_col: str = "close",
+    stop_loss: np.ndarray | None = None,
+    take_profit: np.ndarray | None = None,
+) -> ReplayResult:
+    """
+    Replay ``target`` positions over ``bars`` with realistic costs.
+
+    Args:
+        bars: DataFrame with at least ``price_col`` (and high/low for intrabar).
+        target: Desired position per bar in {-1, 0, 1}, already look-ahead-safe.
+        lots: Lot size per trade.
+        spread: Full spread in price units.
+        slippage: Adverse slippage per fill.
+        commission: Commission per lot (per fill).
+        contract: Contract size (points per lot).
+        price_col: Column used for fills.
+        stop_loss: Optional per-bar stop price (absolute).
+        take_profit: Optional per-bar take-profit price (absolute).
+
+    Returns:
+        A :class:`ReplayResult`.
+    """
+    close = bars[price_col].to_numpy(dtype=float)
+    high = bars["high"].to_numpy(dtype=float) if "high" in bars.columns else close
+    low = bars["low"].to_numpy(dtype=float) if "low" in bars.columns else close
+    n = len(close)
+    target = np.asarray(target, dtype=float)
+    if target.shape[0] != n:
+        raise ValueError("target length must match bars")
+
+    adverse = spread / 2 + slippage
+    cost_per_fill = adverse * lots * contract + lots * commission
+
+    pos = 0.0
+    entry_price = 0.0
+    gross = 0.0
+    costs = 0.0
+    equity = 0.0
+    curve: list[float] = []
+    trade_pnls: list[float] = []
+
+    def close_pos(exit_price: float) -> None:
+        nonlocal pos, gross, costs, equity
+        pnl = (exit_price - entry_price) * pos * lots * contract
+        gross += pnl
+        costs += cost_per_fill
+        equity += pnl - cost_per_fill
+        trade_pnls.append(pnl - cost_per_fill)
+        pos = 0.0
+
+    for i in range(n):
+        # Intrabar protective exits (stop assumed to fill first).
+        if pos != 0.0:
+            hit = False
+            if stop_loss is not None and not np.isnan(stop_loss[i]) and (
+                (pos > 0 and low[i] <= stop_loss[i]) or (pos < 0 and high[i] >= stop_loss[i])
+            ):
+                close_pos(stop_loss[i])
+                hit = True
+            if not hit and take_profit is not None and not np.isnan(take_profit[i]) and (
+                (pos > 0 and high[i] >= take_profit[i]) or (pos < 0 and low[i] <= take_profit[i])
+            ):
+                close_pos(take_profit[i])
+
+        # Execute target at this bar's close.
+        desired = target[i]
+        if desired != pos:
+            if pos != 0.0:
+                close_pos(close[i])
+            if desired != 0.0:
+                pos = desired
+                entry_price = close[i] + pos * adverse
+                costs += cost_per_fill
+                equity -= cost_per_fill
+        curve.append(equity)
+
+    if pos != 0.0:
+        close_pos(close[-1])
+
+    wins = [p for p in trade_pnls if p > 0]
+    losses = [-p for p in trade_pnls if p < 0]
+    pf = (sum(wins) / sum(losses)) if losses else (float("inf") if wins else 0.0)
+    curve_arr = np.asarray(curve, dtype=float)
+    peak = np.maximum.accumulate(curve_arr) if curve_arr.size else curve_arr
+    dd = float((peak - curve_arr).max()) if curve_arr.size else 0.0
+    std = np.std(trade_pnls) if len(trade_pnls) > 1 else 0.0
+    sharpe = float(np.mean(trade_pnls) / std * np.sqrt(len(trade_pnls))) if std > 0 else 0.0
+
+    return ReplayResult(
+        bars=n,
+        trades=len(trade_pnls),
+        net_pnl=gross - costs,
+        gross_pnl=gross,
+        costs=costs,
+        win_rate=float(np.mean([p > 0 for p in trade_pnls])) if trade_pnls else 0.0,
+        profit_factor=pf,
+        expectancy=float(np.mean(trade_pnls)) if trade_pnls else 0.0,
+        max_drawdown=dd,
+        sharpe=sharpe,
+        equity_curve=curve,
+    )
