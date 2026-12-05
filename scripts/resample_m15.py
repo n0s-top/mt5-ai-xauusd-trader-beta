@@ -51,7 +51,7 @@ def resample(frame: pd.DataFrame, rule: str) -> tuple[pd.DataFrame, dict]:
     if missing:
         raise SystemExit(f"Input missing OHLC columns: {missing}")
 
-    agg = {c: "first" for c in OHLC}
+    agg = dict.fromkeys(OHLC, "first")
     agg["high"] = "max"
     agg["low"] = "min"
     agg["close"] = "last"

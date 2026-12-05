@@ -5,13 +5,10 @@ Import-safe: skips when numpy is unavailable so minimal CI still passes.
 
 from __future__ import annotations
 
-import numpy as np
 import pytest
 
 from src.models.dynamic_ensemble import DynamicEnsemble
 from src.models.ensemble import EnsembleModel
-
-np = pytest.importorskip("numpy")
 
 
 def test_default_ensemble_contract_is_three_models():

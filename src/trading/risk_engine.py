@@ -50,6 +50,7 @@ class RiskEngine:
         account_balance: float,
         trade_logger: Optional[TradeLogger] = None,
         monitor: Optional[Monitor] = None,
+        contract_size: float = 100.0,
     ) -> None:
         """
         Initialize the RiskEngine.
@@ -59,6 +60,8 @@ class RiskEngine:
             account_balance: Initial account balance.
             trade_logger: Optional logger for risk events.
             monitor: Optional monitor for alerts.
+            contract_size: Contract size (points per lot) for the symbol.
+                Defaults to 100 (XAUUSD); override from MT5 ``trade_contract_size``.
         """
         self.cfg = config
         self.balance = account_balance
@@ -66,6 +69,7 @@ class RiskEngine:
         self.daily = DailyStats(peak_equity=account_balance)
         self.trade_logger = trade_logger
         self.monitor = monitor
+        self.contract_size = contract_size
         logger.info("RiskEngine initialised | balance=%.2f", account_balance)
 
     def validate_signal(
@@ -191,16 +195,21 @@ class RiskEngine:
 
         # Sizing: risk 1% (cfg.risk_per_trade) of balance
         risk_amount = self.balance * self.cfg.risk_per_trade
-        # ATR * 100 converts gold ATR to $ per lot
-        lot_size = (risk_amount / (current_atr * 100)) * total_multiplier
+        # ATR * contract_size converts gold ATR to $ per lot
+        lot_size = (risk_amount / (current_atr * self.contract_size)) * total_multiplier
 
         # Cap at Max Position Size (10% of equity)
         max_notional = self.balance * self.cfg.max_position_size_pct
         price = market_data["close"].iloc[-1]
-        max_lots = max_notional / (price * 100)
+        max_lots = max_notional / (price * self.contract_size)
 
-        final_lots = min(lot_size, max_lots)
-        final_lots = max(self.cfg.min_lot_size, round(final_lots, 2))
+        final_lots = round(min(lot_size, max_lots), 2)
+
+        # Never force the size UP to the broker minimum: if the risk budget
+        # allows less than the minimum lot, reject the trade (return 0.0)
+        # instead of exceeding the intended risk.
+        if final_lots < self.cfg.min_lot_size:
+            return 0.0
 
         return final_lots
 
@@ -266,9 +275,10 @@ class RiskEngine:
             else:  # SELL
                 net_lots -= vol
 
-        net_lots += self.cfg.min_lot_size if signal.direction > 0 else -self.cfg.min_lot_size
-        price_estimate = 2300.0  # Gold estimate
-        notional = abs(net_lots) * price_estimate * 100
+        new_lots = signal.lot_size if signal.lot_size and signal.lot_size > 0 else self.cfg.min_lot_size
+        net_lots += new_lots if signal.direction > 0 else -new_lots
+        price_estimate = signal.entry_price if signal.entry_price and signal.entry_price > 0 else 2300.0
+        notional = abs(net_lots) * price_estimate * self.contract_size
         exposure_pct = notional / self.balance if self.balance > 0 else 1.0
 
         return exposure_pct <= self.cfg.max_single_direction_pct
@@ -277,9 +287,10 @@ class RiskEngine:
         self, signal: TradeSignal, open_positions: List[Dict[str, Any]], market_data: pd.DataFrame
     ) -> bool:
         """Layer 4: Total notional < 100% equity."""
-        total_lots = sum(pos.get("volume", 0.0) for pos in open_positions) + self.cfg.min_lot_size
+        new_lots = signal.lot_size if signal.lot_size and signal.lot_size > 0 else self.cfg.min_lot_size
+        total_lots = sum(pos.get("volume", 0.0) for pos in open_positions) + new_lots
         price = market_data["close"].iloc[-1] if not market_data.empty else 2300.0
-        total_notional = total_lots * price * 100
+        total_notional = total_lots * price * self.contract_size
         return total_notional < (self.balance * self.cfg.max_total_notional_pct)
 
     def _check_risk_reward(self, signal: TradeSignal, min_rr: float = 1.5) -> bool:

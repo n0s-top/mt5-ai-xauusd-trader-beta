@@ -13,8 +13,6 @@ import pytest
 from src.core.constants import SignalDirection
 from src.models.xgboost_model import GradientBoostingModel
 
-np = pytest.importorskip("numpy")
-
 
 def _synthetic_classification_data(n_samples: int = 300, n_features: int = 12):
     """Build a trivially separable 3-class dataset."""

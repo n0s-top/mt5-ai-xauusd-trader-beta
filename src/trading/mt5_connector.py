@@ -61,6 +61,7 @@ ORDER_TYPE_SELL = 1
 TRADE_ACTION_DEAL = 1
 ORDER_TIME_GTC = 1
 ORDER_FILLING_IOC = 1
+ORDER_FILLING_FOK = 2
 
 # MT5 Retcodes that indicate permanent failure (no retry)
 NON_RETRIABLE_RETCODES = {
@@ -317,7 +318,9 @@ class MT5Connector:
             logger.info("mt5_connector_auto_initialization")
             self.initialize()
 
-        tf = TIMEFRAME_MAP.get(timeframe, 5)
+        if timeframe not in TIMEFRAME_MAP:
+            raise MT5DataError(f"Unsupported timeframe: {timeframe}")
+        tf = TIMEFRAME_MAP[timeframe]
 
         try:
             if not self.use_metaapi:
@@ -430,7 +433,9 @@ class MT5Connector:
         if not self._is_initialized:
             self.initialize()
 
-        tf = TIMEFRAME_MAP.get(timeframe, 5)
+        if timeframe not in TIMEFRAME_MAP:
+            raise MT5DataError(f"Unsupported timeframe: {timeframe}")
+        tf = TIMEFRAME_MAP[timeframe]
 
         try:
             if not self.use_metaapi:
@@ -514,6 +519,92 @@ class MT5Connector:
             self._is_initialized = False
             raise MT5DataError(f"Unexpected tick retrieval error: {e}") from e
 
+    def _resolve_filling(self, symbol: str) -> int:
+        """Pick a filling mode supported by the symbol (IOC preferred, then FOK)."""
+        if not MT5_AVAILABLE:
+            return ORDER_FILLING_IOC
+        info = mt5.symbol_info(symbol)
+        mode = getattr(info, "filling_mode", 0) if info else 0
+        if mode & 2:  # IOC allowed
+            return ORDER_FILLING_IOC
+        if mode & 1:  # FOK allowed
+            return ORDER_FILLING_FOK
+        return ORDER_FILLING_IOC
+
+    def _normalize_volume(self, symbol: str, volume: float) -> float:
+        """Clamp volume to the symbol min/max and round to the volume step."""
+        if not MT5_AVAILABLE:
+            return volume
+        info = mt5.symbol_info(symbol)
+        if info is None:
+            return volume
+        step = getattr(info, "volume_step", 0.01) or 0.01
+        vmin = getattr(info, "volume_min", step)
+        vmax = getattr(info, "volume_max", volume)
+        if step > 0:
+            volume = round(volume / step) * step
+        volume = max(vmin, min(vmax, volume))
+        return round(volume, 2)
+
+    def _check_stops(self, symbol: str, price: float, sl: Optional[float], tp: Optional[float]) -> None:
+        """Reject the order if SL/TP violate the symbol stops level."""
+        if not MT5_AVAILABLE or (sl is None and tp is None):
+            return
+        info = mt5.symbol_info(symbol)
+        if info is None:
+            return
+        stops_level = getattr(info, "trade_stops_level", 0) * getattr(info, "point", 0.0)
+        if stops_level <= 0:
+            return
+        if sl is not None and abs(price - sl) < stops_level:
+            raise MT5ExecutionError("Stop loss violates symbol stops level", is_retriable=False)
+        if tp is not None and abs(tp - price) < stops_level:
+            raise MT5ExecutionError("Take profit violates symbol stops level", is_retriable=False)
+
+    def close_position(self, position_id: int) -> Optional[int]:
+        """
+        Close an open position by ticket (native MT5 opposite deal).
+
+        Args:
+            position_id: Ticket of the position to close.
+
+        Returns:
+            The closing order ticket, or ``None`` on the MetaAPI path.
+        """
+        if not self._is_initialized:
+            self.initialize()
+        if self.use_metaapi:
+            logger.warning("close_position_metaapi_not_implemented", position=position_id)
+            return None
+        position = mt5.position_select(position_id)
+        if position is None:
+            raise MT5ExecutionError(f"Position {position_id} not found", is_retriable=False)
+        tick = self.get_tick(position.symbol)
+        is_buy = position.type == ORDER_TYPE_BUY
+        close_type = ORDER_TYPE_SELL if is_buy else ORDER_TYPE_BUY
+        price = tick["bid"] if is_buy else tick["ask"]
+        request = {
+            "action": TRADE_ACTION_DEAL,
+            "symbol": position.symbol,
+            "volume": position.volume,
+            "type": close_type,
+            "position": position_id,
+            "price": price,
+            "magic": 20240419,
+            "comment": "AI:close",
+            "type_time": ORDER_TIME_GTC,
+            "type_filling": self._resolve_filling(position.symbol),
+        }
+        result = mt5.order_send(request)
+        if result is None or result.retcode not in (
+            getattr(mt5, "TRADE_RETCODE_DONE", 10009),
+            getattr(mt5, "TRADE_RETCODE_PLACED", 10008),
+        ):
+            code = getattr(result, "retcode", None)
+            raise MT5ExecutionError(f"Close failed (code: {code})")
+        logger.info("position_closed", position=position_id, deal=result.deal)
+        return int(result.order)
+
     @with_retry((MT5ExecutionError, MT5ConnectionError), max_retries=2)
     def place_order(self, signal: TradeSignal) -> Optional[int]:
         """
@@ -558,16 +649,19 @@ class MT5Connector:
             tick = self.get_tick(signal.symbol)
             price = tick["ask"] if order_type == ORDER_TYPE_BUY else tick["bid"]
 
+            volume = self._normalize_volume(signal.symbol, signal.lot_size)
+            self._check_stops(signal.symbol, price, signal.stop_loss, signal.take_profit)
+
             request = {
                 "action": TRADE_ACTION_DEAL,
                 "symbol": signal.symbol,
-                "volume": signal.lot_size,
+                "volume": volume,
                 "type": order_type,
                 "price": price,
                 "magic": 20240419,
                 "comment": f"AI:{signal.algorithm}",
                 "type_time": ORDER_TIME_GTC,
-                "type_filling": ORDER_FILLING_IOC,
+                "type_filling": self._resolve_filling(signal.symbol),
             }
             if signal.stop_loss:
                 request["sl"] = float(signal.stop_loss)

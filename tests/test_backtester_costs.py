@@ -7,10 +7,8 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 
-import numpy as np
 import pytest
 
-np = pytest.importorskip("numpy")
 pytest.importorskip("pandas")
 
 from src.core.constants import SignalDirection

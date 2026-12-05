@@ -25,12 +25,12 @@ except ImportError:  # pragma: no cover - torch is a production dependency
     torch = None  # type: ignore[assignment]
 
 __all__ = [
-    "cuda_available",
-    "resolve_device",
-    "gpu_memory_info",
     "autocast",
-    "empty_cache",
     "batch_inference",
+    "cuda_available",
+    "empty_cache",
+    "gpu_memory_info",
+    "resolve_device",
 ]
 
 
