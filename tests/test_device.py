@@ -42,6 +42,23 @@ def test_gpu_memory_info_shape():
         assert info["total_mb"] == 0.0
 
 
+def test_gpu_health_shape():
+    from src.utils.device import gpu_health
+
+    health = gpu_health()
+    assert set(health.keys()) == {
+        "cuda_available",
+        "device_count",
+        "devices",
+        "resolved_device",
+        "memory",
+    }
+    assert isinstance(health["cuda_available"], bool)
+    if not cuda_available():
+        assert health["device_count"] == 0
+        assert health["devices"] == []
+
+
 def test_autocast_is_context_manager_without_gpu():
     with autocast():
         pass  # must not raise on CPU-only hosts

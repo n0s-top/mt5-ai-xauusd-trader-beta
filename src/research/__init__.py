@@ -45,6 +45,11 @@ from src.research.rl_evaluation import (
     RLEvaluator,
     RLReport,
 )
+from src.research.stats import (
+    deflated_sharpe,
+    probability_of_overfitting,
+    sharpe_ratio,
+)
 from src.research.stress_lab import StressLab, StressScenario, StressTestMetrics
 
 __all__ = [
@@ -76,9 +81,12 @@ __all__ = [
     "WalkForwardResult",
     "block_bootstrap_paths",
     "bootstrap_ci",
+    "deflated_sharpe",
     "max_drawdown",
     "monte_carlo_risk",
+    "probability_of_overfitting",
     "purge_train",
     "purged_kfold",
+    "sharpe_ratio",
     "walk_forward_splits",
 ]

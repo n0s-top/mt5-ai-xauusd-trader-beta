@@ -8,6 +8,7 @@ from src.utils.device import (
     batch_inference,
     cuda_available,
     empty_cache,
+    gpu_health,
     gpu_memory_info,
     resolve_device,
 )
@@ -29,6 +30,7 @@ __all__ = [
     "batch_inference",
     "cuda_available",
     "empty_cache",
+    "gpu_health",
     "gpu_memory_info",
     "resolve_device",
 ]

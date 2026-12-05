@@ -29,6 +29,7 @@ __all__ = [
     "batch_inference",
     "cuda_available",
     "empty_cache",
+    "gpu_health",
     "gpu_memory_info",
     "resolve_device",
 ]
@@ -111,6 +112,31 @@ def empty_cache() -> None:
     """Release cached CUDA memory when running on GPU."""
     if cuda_available():
         torch.cuda.empty_cache()
+
+
+def gpu_health() -> dict[str, object]:
+    """
+    Report CUDA/GPU readiness for the RTX 3070 target.
+
+    Returns:
+        Dict with ``cuda_available``, ``device_count``, ``devices`` (names),
+        ``resolved_device`` and ``memory`` (from :func:`gpu_memory_info`).
+        Works without torch (reports CPU-only).
+    """
+    info = gpu_memory_info()
+    devices: list[str] = []
+    if cuda_available():
+        count = torch.cuda.device_count()
+        devices = [torch.cuda.get_device_name(i) for i in range(count)]
+    else:
+        count = 0
+    return {
+        "cuda_available": cuda_available(),
+        "device_count": int(count),
+        "devices": devices,
+        "resolved_device": resolve_device("auto"),
+        "memory": info,
+    }
 
 
 def batch_inference(
