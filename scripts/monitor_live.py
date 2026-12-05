@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import os
+import re
 import sys
 import time
 from datetime import datetime, timezone
@@ -81,11 +82,24 @@ def _col(d: int) -> str:
     return G if d > 0 else R
 
 
+_ANSI = re.compile(r"\033\[[0-9;]*m")
+W = 60  # total visible panel width (including borders)
+
+
+def _vlen(s: str) -> int:
+    return len(_ANSI.sub("", s))
+
+
+def _pad(s: str, w: int) -> str:
+    return s + " " * max(0, w - _vlen(s))
+
+
 def _panel(title: str, lines: list[str]) -> list[str]:
-    out = [f"{B}┌─ {title} ─" + "─" * max(0, 52 - len(title)) + f"┐{X}"]
-    out += [f"{B}│{X} {ln}" for ln in lines]
-    out.append(f"{B}└" + "─" * 54 + f"┘{X}")
-    return out
+    head = f"┌─ {title} "
+    top = head + "─" * max(0, W - 2 - _vlen(head)) + "┐"
+    body = [f"│ {_pad(ln, W - 4)} │" for ln in lines]
+    bot = "└" + "─" * (W - 2) + "┘"
+    return [top, *body, bot]
 
 
 class Monitor:
@@ -119,6 +133,10 @@ class Monitor:
                 f"Margin {acc.margin:,.2f} | Free {acc.margin_free:,.2f} | Level {acc.margin_level:.1f}%",
                 f"{Y}Drawdown {dd*100:.2f}%{X} (peak {self.peak_equity:,.2f}) | Margin used {margin_pct:.1f}%",
             ]
+            if tick:
+                acc_lines.append(
+                    f"{B}{self.symbol}{X}  bid={tick.bid:.3f}  ask={tick.ask:.3f}  spread={tick.ask-tick.bid:.3f}"
+                )
         else:
             acc_lines = ["unavailable (not connected)"]
         out += _panel("ACCOUNT", acc_lines)
@@ -152,9 +170,6 @@ class Monitor:
         if not pos_lines:
             pos_lines = ["(none)"]
         out += _panel(f"POSITIONS ({len(positions)})  open risk {open_risk:,.2f}", pos_lines)
-
-        if tick:
-            out.append(f"  {B}{self.symbol}{X}  bid={tick.bid:.3f}  ask={tick.ask:.3f}  spread={tick.ask-tick.bid:.3f}")
         return "\n".join(out)
 
     @staticmethod
