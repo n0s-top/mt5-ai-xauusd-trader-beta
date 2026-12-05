@@ -15,7 +15,7 @@ scikit-learn==1.9.1
 # Optional gradient-boosting specialist for the hybrid ensemble.
 # The model degrades gracefully to scikit-learn's HistGradientBoosting when absent.
 # xgboost==2.1.4
-pandas==3.1.0
+pandas==3.1.2
 
 # ── Technical Analysis ──────────────────────────────────────
 TA-Lib==0.8.3
