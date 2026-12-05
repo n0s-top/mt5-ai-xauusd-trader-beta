@@ -207,6 +207,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **P0**: Separate CPU/CUDA config via cfg.device + resolve_device
 - **P4**: Tick/bar replay simulator (approximate forward test)
 - **data**: Yahoo Finance downloader (multi-source)
+- **strategy**: Regime-aware trend + purged WF/DSR/PBO evaluation
 
 ### Changed
 - Optimized `FeatureEngineer` technical analysis pipeline, achieving ~17% reduction in latency.
