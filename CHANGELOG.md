@@ -212,6 +212,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **live**: Real-time closed-bar stream + live loop (dry-run default)
 - **strategy**: Add classic rule-based strategies to ranker (Donchian/Turtle, TSMOM-12M, MA200)
 - **P1**: Hybrid M15/M5/M1 signal engine with confidence gate + optional ensemble
+- **monitor**: ATR-based forecast panel (Entry/TP/SL with colors, R:R 1:2)
+- **monitor**: Professional UI with clear BUY/SELL signal panel (M15/M5/M1 consensus + confidence, colors, UTF-8)
+- **monitor**: Live terminal dashboard (account, positions, tick/spread) read-only
+- **live**: --hybrid mode fuses M15/M5/M1 via HybridSignalEngine
 
 ### Changed
 - Optimized `FeatureEngineer` technical analysis pipeline, achieving ~17% reduction in latency.
@@ -1826,6 +1830,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **tests**: Symbol pattern lowercase + execution robustness (116->32 failures)
 - **kelly**: Replace hardcoded 0.58 win rate with neutral 0.50 prior
 - **live P0**: Correct MT5Connector(config=), RiskEngine sizing, broker sync, SELL, success-only position
+- MTF no-closed-bars guard; monitor drops forming bar; tighten risk defaults (0.5% risk, 20% DD, 3% daily)
+- **monitor**: Friendly message when MetaTrader5 package missing
+- **live**: Import FLAT locally (hybrid exports HOLD); verified hybrid dry-run on Exness XAUUSDc
 
 ### Security
 - Remove vulnerable socketio dependency chain
