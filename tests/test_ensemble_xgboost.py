@@ -48,3 +48,14 @@ def test_load_xgboost_disabled_preserves_default():
     ensemble.load_xgboost(backend="disabled")
     assert ensemble.xgboost_model is None
     assert set(ensemble.weights.keys()) == {"ppo", "dreamer", "lstm"}
+
+
+def test_model_monitor_auto_disable_skips_model():
+    """A model disabled by the online monitor must be skipped during predict."""
+    from src.monitoring.model_monitor import OnlineModelMonitor
+
+    mon = OnlineModelMonitor(min_samples=1)
+    mon.disable("ppo", "test")
+    ensemble = EnsembleModel(model_monitor=mon)
+    assert ensemble._is_model_enabled("ppo") is False
+    assert ensemble._is_model_enabled("lstm") is True

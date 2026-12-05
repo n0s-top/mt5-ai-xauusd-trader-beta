@@ -38,6 +38,7 @@ from src.models.lstm_model import LSTMModel
 from src.models.ppo_agent import PPOAgent
 from src.models.regime_detector import MarketRegime, RegimeInfo
 from src.models.xgboost_model import GradientBoostingModel
+from src.monitoring.model_monitor import OnlineModelMonitor
 
 logger = logging.getLogger(__name__)
 
@@ -60,6 +61,7 @@ class EnsembleModel(BaseModel):
         model_weights: Optional[Dict[str, float]] = None,
         config: Optional[TradingConfig] = None,
         monitor: Optional[Monitor] = None,
+        model_monitor: Optional[OnlineModelMonitor] = None,
     ) -> None:
         """
         Initialize the EnsembleModel.
@@ -70,11 +72,13 @@ class EnsembleModel(BaseModel):
             model_weights: Initial weights for each algorithm.
             config: Optional trading configuration for risk thresholds.
             monitor: Optional monitor instance for telemetry.
+            model_monitor: Optional online monitor that can auto-disable models.
         """
         super().__init__()
         self.device = device
         self.cfg = config
         self.monitor = monitor
+        self.model_monitor = model_monitor
         self.dynamic_ensemble = DynamicEnsemble(
             model_names=self.ALGORITHMS, smoothing_factor=0.1, max_swing=0.05, min_weight=0.05
         )
@@ -442,6 +446,10 @@ class EnsembleModel(BaseModel):
             self.monitor.record_signal_funnel("ensemble", "passed")
         return ModelSignal(direction=direction, confidence=confidence, metadata=metadata)
 
+    def _is_model_enabled(self, name: str) -> bool:
+        """Return whether a sub-model may contribute (respects online monitor)."""
+        return self.model_monitor is None or self.model_monitor.is_enabled(name)
+
     def predict(
         self,
         features: np.ndarray,
@@ -464,7 +472,7 @@ class EnsembleModel(BaseModel):
         votes: Dict[str, ModelSignal] = {}
 
         # PPO prediction
-        if self.ppo_agent is not None:
+        if self.ppo_agent is not None and self._is_model_enabled("ppo"):
             with profile("inference_ppo"):
                 votes["ppo"] = self.ppo_agent.predict(features, regime_info=regime_info)
                 self.dynamic_ensemble.record_prediction(
@@ -472,7 +480,7 @@ class EnsembleModel(BaseModel):
                 )
 
         # Dreamer prediction
-        if self.dreamer_agent is not None:
+        if self.dreamer_agent is not None and self._is_model_enabled("dreamer"):
             with profile("inference_dreamer"):
                 votes["dreamer"] = self.dreamer_agent.predict(features, regime_info=regime_info)
                 self.dynamic_ensemble.record_prediction(
@@ -480,7 +488,7 @@ class EnsembleModel(BaseModel):
                 )
 
         # LSTM prediction
-        if self.lstm_model is not None:
+        if self.lstm_model is not None and self._is_model_enabled("lstm"):
             with profile("inference_lstm"):
                 # Use seq if provided, otherwise fallback to features
                 lstm_input = seq if seq is not None else features
@@ -490,7 +498,7 @@ class EnsembleModel(BaseModel):
                 )
 
         # XGBoost specialist prediction (opt-in)
-        if self.xgboost_model is not None:
+        if self.xgboost_model is not None and self._is_model_enabled("xgboost"):
             with profile("inference_xgboost"):
                 try:
                     votes["xgboost"] = self.xgboost_model.predict(

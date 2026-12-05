@@ -46,6 +46,7 @@ class PerformanceReport:
     total_trades: int = 0
     win_rate: float = 0.0
     total_return: float = 0.0
+    total_costs: float = 0.0
     start_date: datetime | None = None
     end_date: datetime | None = None
 
@@ -83,12 +84,22 @@ class BacktestEngine:
         feature_engineer: FeatureEngineer | None = None,
         execution_filter: ExecutionFilter | None = None,
         max_positions: int = 1,
+        slippage: float = 0.0,
+        swap_per_lot_per_day: float = 0.0,
+        latency_ms: float = 0.0,
+        latency_cost_per_second: float = 0.0,
     ):
         self.symbol = symbol
         self.initial_balance = initial_balance
         self.spread = spread
         self.commission_per_lot = commission_per_lot
         self.leverage = leverage
+        # Institutional cost model (all default to 0 -> behaviour unchanged).
+        self.slippage = slippage  # adverse price offset per fill (price units)
+        self.swap_per_lot_per_day = swap_per_lot_per_day  # overnight financing
+        self.latency_ms = latency_ms  # execution latency (informational)
+        # Latency converted to an adverse price offset (price units per second).
+        self._latency_slippage = (latency_ms / 1000.0) * latency_cost_per_second
         # Disable internal normalization to handle it per-window in walk-forward
         self.fe = feature_engineer or FeatureEngineer(normalize=False)
         self.ef = execution_filter or ExecutionFilter()
@@ -96,6 +107,7 @@ class BacktestEngine:
 
         self.balance = initial_balance
         self.max_equity = initial_balance
+        self.total_costs = 0.0
         self.trades: list[BacktestTrade] = []
         self.equity_curve: list[tuple[datetime, float]] = []
         self.results: PerformanceReport | None = None
@@ -427,8 +439,8 @@ class BacktestEngine:
         Calculates trade exit and metrics using vectorized future scanning.
         """
         direction = int(signal.direction)
-        # Entry price adjusted for half-spread
-        entry_price = signal.entry_price + (direction * self.spread / 2)
+        # Entry price adjusted for half-spread, slippage and latency cost.
+        entry_price = signal.entry_price + (direction * (self.spread / 2 + self.slippage + self._latency_slippage))
         sl, tp = signal.stop_loss, signal.take_profit
 
         # Subset future market data
@@ -519,8 +531,8 @@ class BacktestEngine:
         signal = trade["signal"]
         direction = int(signal.direction)
 
-        # Adjust exit price for spread (buy exits at bid, sell exits at ask)
-        exit_price_adj = exit_price - (direction * self.spread / 2)
+        # Adjust exit price for spread and slippage (buy exits at bid, sell exits at ask)
+        exit_price_adj = exit_price - (direction * (self.spread / 2 + self.slippage))
 
         contract_multiplier = 100 if "XAU" in self.symbol else 1
         raw_pnl = (
@@ -530,9 +542,19 @@ class BacktestEngine:
             * contract_multiplier
         )
 
-        # Transaction costs: commission
+        # Transaction costs: commission + overnight swap (prorated by holding days).
         commission = signal.lot_size * self.commission_per_lot
-        final_pnl = raw_pnl - commission
+        entry_time = signal.timestamp
+        days_held = max(0.0, (exit_time - entry_time).total_seconds() / 86400.0)
+        swap = signal.lot_size * self.swap_per_lot_per_day * days_held
+        # Slippage cost is embedded in the fill prices; track it explicitly for reporting.
+        slippage_cost = (
+            (2 * self.slippage + self._latency_slippage)
+            * signal.lot_size
+            * contract_multiplier
+        )
+        final_pnl = raw_pnl - commission - swap
+        self.total_costs += commission + swap + slippage_cost
 
         self.trades.append(
             BacktestTrade(
@@ -611,6 +633,7 @@ class BacktestEngine:
             total_trades=len(self.trades),
             win_rate=win_rate,
             total_return=total_return,
+            total_costs=self.total_costs,
             start_date=start_time,
             end_date=end_time,
         )
