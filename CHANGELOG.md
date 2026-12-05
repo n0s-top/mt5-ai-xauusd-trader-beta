@@ -205,6 +205,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Dependency-light quick backtest with realistic costs
 - One-command M15 pipeline (M1 download -> resample -> backtest)
 - **P0**: Separate CPU/CUDA config via cfg.device + resolve_device
+- **P4**: Tick/bar replay simulator (approximate forward test)
 
 ### Changed
 - Optimized `FeatureEngineer` technical analysis pipeline, achieving ~17% reduction in latency.
@@ -1746,6 +1747,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **ci**: Fix all ruff errors and relax httpx pin
 - Rewrite README to reflect current features and honest status
 - Chore(deps)(deps): bump pydantic-core from 2.50.4 to 2.50.5 (#63)
+- Chore(deps)(deps): bump pydantic-settings from 2.16.1 to 2.16.3 (#76)
 
 ### Fixed
 - **Dependency Harmonization:** Aligned `python-socketio` version to 5.14.0 across `requirements.txt` and `pyproject.toml` to resolve synchronization mismatches.
