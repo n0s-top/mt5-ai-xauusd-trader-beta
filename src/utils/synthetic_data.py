@@ -14,10 +14,9 @@ import numpy as np
 import pandas as pd
 
 from src.core.constants import EventCategory, EventImpact, SignalDirection
-from src.core.schemas import TradeSignal
-from src.data.event_models import MacroEvent, RiskStatus
-from src.core.schemas import ModelSignal
+from src.core.schemas import ModelSignal, TradeSignal
 from src.core.trade_logger import TradeLogger
+from src.data.event_models import MacroEvent, RiskStatus
 from src.models.regime_detector import MarketRegime, RegimeInfo
 from src.trading.capital_allocator import AllocationRequest, StrategyConfig
 
@@ -1615,7 +1614,7 @@ class EnsembleScenarioBuilder:
             ensemble.record_outcome(model_name, actual_dir)
 
 
-class ReconciliationScenarioBuilder:
+class ReconciliationScenarioBuilder:  # noqa: F811 - intentional override of the legacy builder
     """
     Populates a TradeLogger database with deterministic intraday states.
     Used for testing risk state restoration after system restarts.

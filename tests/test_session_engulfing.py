@@ -1,7 +1,8 @@
+import sys
+
 import numpy as np
 import pandas as pd
 import pytest
-import sys
 
 from src.strategies.session_engulfing import SessionEngulfing
 
@@ -23,8 +24,8 @@ def frames():
         index = pd.date_range(end=decision - pd.Timedelta(minutes=minutes),
                               periods=800, freq=f"{minutes}min")
         close = np.full(800, 120.) if minutes == 1 else np.linspace(100, 120, 800)
-        result.append(pd.DataFrame(dict(open=close, high=close + .2, low=close - .2,
-                                        close=close, tick_volume=100), index=index))
+        result.append(pd.DataFrame({"open": close, "high": close + .2, "low": close - .2,
+                                        "close": close, "tick_volume": 100}, index=index))
     result[0].loc[result[0].index[-2], ["open", "high", "low", "close"]] = [120.2, 120.3, 119.4, 119.8]
     result[0].loc[result[0].index[-1], ["open", "high", "low", "close"]] = [119.75, 120.5, 119.7, 120.4]
     return result

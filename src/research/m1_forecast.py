@@ -89,8 +89,8 @@ def forecast_snapshot(path, bars, symbol):
     if features.empty or features.index[-1] != bars.index[-1]:
         raise ValueError("Latest candles cannot support a fresh forecast")
     probability = predict_probabilities(model, features.iloc[-1:])[0]
-    return dict(horizon_minutes=5, probabilities=dict(zip(CLASSES, map(float, probability))),
-                direction=CLASSES[int(probability.argmax())],
-                movement_threshold_price=float(max(.25 * features.atr.iloc[-1], model["label_cost_price"])),
-                validation_status=model["validation_status"],
-                note="Model direction probabilities, not trade win probability; research only")
+    return {"horizon_minutes": 5, "probabilities": dict(zip(CLASSES, map(float, probability), strict=False)),
+                "direction": CLASSES[int(probability.argmax())],
+                "movement_threshold_price": float(max(.25 * features.atr.iloc[-1], model["label_cost_price"])),
+                "validation_status": model["validation_status"],
+                "note": "Model direction probabilities, not trade win probability; research only"}

@@ -26,7 +26,7 @@ from src.core.config import TradingConfig
 from src.core.monitor import Monitor
 from src.core.schemas import RiskDecision, TradeSignal
 from src.core.trade_logger import TradeLogger
-from src.trading.risk_engine import RiskDecision, RiskEngine
+from src.trading.risk_engine import RiskEngine
 
 logger = logging.getLogger(__name__)
 

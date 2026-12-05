@@ -1,7 +1,7 @@
 import pandas as pd
 import pytest
 
-from src.strategies.orb_mtf import ORB5MTF, RollingM1M5, ConfirmedM1M5
+from src.strategies.orb_mtf import ORB5MTF, ConfirmedM1M5, RollingM1M5
 
 
 def frames(date="2026-10-29T13:36Z", direction=1):
@@ -10,7 +10,7 @@ def frames(date="2026-10-29T13:36Z", direction=1):
     for minutes in (1, 5, 15):
         index = pd.date_range(end=decision.floor(f"{minutes}min") - pd.Timedelta(minutes=minutes),
                               periods=500, freq=f"{minutes}min")
-        result.append(pd.DataFrame(dict(open=100., high=101., low=99., close=100.), index=index))
+        result.append(pd.DataFrame({"open": 100., "high": 101., "low": 99., "close": 100.}, index=index))
     result[0].iloc[-1] = [100, 103 if direction == 1 else 101,
                           99 if direction == 1 else 97, 102 if direction == 1 else 98]
     return result

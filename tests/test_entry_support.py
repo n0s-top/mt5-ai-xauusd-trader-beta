@@ -5,8 +5,8 @@ from src.strategies.xauusd_m1_scalper import ScalperSignal
 
 
 def quote():
-    return dict(bid=2000, ask=2000.2, tick_size=0.01, tick_value=1,
-                volume_min=0.01, volume_max=100, volume_step=0.01)
+    return {"bid": 2000, "ask": 2000.2, "tick_size": 0.01, "tick_value": 1,
+                "volume_min": 0.01, "volume_max": 100, "volume_step": 0.01}
 
 
 @pytest.mark.parametrize("direction,sl,tp", [(1, 1998, 2005), (-1, 2002, 1995)])

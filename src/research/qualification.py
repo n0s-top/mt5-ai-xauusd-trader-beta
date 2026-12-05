@@ -21,6 +21,6 @@ def assess_research(result, minimum_trades=30):
             status = "NO_OBSERVED_EDGE"
         else:
             status = "REQUIRES_STRESS_AND_FORWARD_TEST"
-        assessment[name] = dict(status=status, minimum_trades=minimum_trades,
-                                auto_promote=False, live_profitability_verified=False)
+        assessment[name] = {"status": status, "minimum_trades": minimum_trades,
+                                "auto_promote": False, "live_profitability_verified": False}
     return assessment

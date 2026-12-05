@@ -8,8 +8,8 @@ import pandas as pd
 from src.strategies.adaptive_scalper import AdaptiveScalper
 from src.strategies.entry_support import future_entry
 from src.strategies.m5_m1_pullback import M5M1Pullback, M5M1QualityPullback, M5M1RegimePullback
+from src.strategies.orb_mtf import ORB5MTF, ConfirmedM1M5, RollingM1M5
 from src.strategies.scalping_data import prepare_scalping_data
-from src.strategies.orb_mtf import ORB5MTF, RollingM1M5, ConfirmedM1M5
 from src.strategies.session_engulfing import SessionEngulfing
 from src.strategies.xauusd_m1_scalper import XAUUSDM1Scalper
 

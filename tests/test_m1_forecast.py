@@ -4,21 +4,27 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.research.m1_forecast import (CLASSES, FEATURES, forecast_features, forecast_labels,
-                                      forecast_snapshot, predict_probabilities)
+from src.research.m1_forecast import (
+    CLASSES,
+    FEATURES,
+    forecast_features,
+    forecast_labels,
+    forecast_snapshot,
+    predict_probabilities,
+)
 
 
 def bars():
     close = 2000 + np.arange(3000) * .01 + np.sin(np.arange(3000) / 10)
-    return pd.DataFrame(dict(open=close-.1, high=close+.2, low=close-.2, close=close),
+    return pd.DataFrame({"open": close-.1, "high": close+.2, "low": close-.2, "close": close},
                         index=pd.date_range("2025-01-01", periods=3000, freq="min", tz="UTC"))
 
 
 def model():
-    return dict(features=list(FEATURES), classes=list(CLASSES), mean=[0]*len(FEATURES),
-                scale=[1]*len(FEATURES), coef=[[0]*len(FEATURES)]*3, intercept=[0]*3,
-                temperature=1., horizon_minutes=5, allowed_symbols=["XAUUSD"],
-                label_cost_price=.344, validation_status="RESEARCH_ONLY")
+    return {"features": list(FEATURES), "classes": list(CLASSES), "mean": [0]*len(FEATURES),
+                "scale": [1]*len(FEATURES), "coef": [[0]*len(FEATURES)]*3, "intercept": [0]*3,
+                "temperature": 1., "horizon_minutes": 5, "allowed_symbols": ["XAUUSD"],
+                "label_cost_price": .344, "validation_status": "RESEARCH_ONLY"}
 
 
 def test_features_do_not_change_when_future_prices_change():

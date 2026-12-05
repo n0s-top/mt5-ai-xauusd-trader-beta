@@ -25,12 +25,12 @@ def main():
                 result = compare(frame, spreads * multiplier, strategies=("orb5_mtf",), fee_price=.10)
                 trades = result.pop("trades")
                 pd.DataFrame(trades).to_csv(output / f"{key}_trades.csv", index=False)
-                result["metadata"] = dict(source_sha256=digest, source=str(path), bars=len(frame),
-                    start=str(frame.index[0]), end=str(frame.index[-1]), fee_price=.10,
-                    spread_multiplier=multiplier, slippage_each_side=.002,
-                    max_hold_bars=120, risk_percent=.5, initial_equity=10000,
-                    execution="M1 OHLC pending 1 minute, not live 15 seconds; stop first",
-                    swap="not modeled", sizing="continuous fixed risk, not Kelly")
+                result["metadata"] = {"source_sha256": digest, "source": str(path), "bars": len(frame),
+                    "start": str(frame.index[0]), "end": str(frame.index[-1]), "fee_price": .10,
+                    "spread_multiplier": multiplier, "slippage_each_side": .002,
+                    "max_hold_bars": 120, "risk_percent": .5, "initial_equity": 10000,
+                    "execution": "M1 OHLC pending 1 minute, not live 15 seconds; stop first",
+                    "swap": "not modeled", "sizing": "continuous fixed risk, not Kelly"}
                 result["metadata"]["code_sha256"] = {
                     name: hashlib.sha256(Path(name).read_bytes()).hexdigest()
                     for name in ("src/strategies/orb_mtf.py", "src/research/scalper_comparison.py",

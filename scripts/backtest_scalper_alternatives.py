@@ -38,17 +38,17 @@ def main():
                 key = f"{source}_{period}_{scenario}"
                 print(f"Starting {key}: {len(frame)} bars", flush=True)
                 result = compare(frame, spreads * multiplier, strategies=strategies, fee_price=.10,
-                    progress=lambda name, segment, i, n: print(
+                    progress=lambda name, segment, i, n, key=key: print(
                         f"{key} {name} {segment}: {i}/{n}", flush=True) if i % 10000 < 50 else None)
                 trades = result.pop("trades")
                 pd.DataFrame(trades).to_csv(args.output / f"{key}_trades.csv", index=False)
-                result["metadata"] = dict(source=str(path), source_sha256=digest,
-                    code_sha256=code, bars=len(frame), start=str(frame.index[0]), end=str(frame.index[-1]),
-                    fee_price=.10, spread_multiplier=multiplier, slippage_each_side=.002,
-                    risk_percent=.5, initial_equity=10000, max_hold_bars=120,
-                    execution="M1 OHLC, one-minute pending; SL first on ambiguous paths",
-                    sizing="continuous fixed risk, not Kelly; no broker lot/margin simulation",
-                    swap="not modeled")
+                result["metadata"] = {"source": str(path), "source_sha256": digest,
+                    "code_sha256": code, "bars": len(frame), "start": str(frame.index[0]), "end": str(frame.index[-1]),
+                    "fee_price": .10, "spread_multiplier": multiplier, "slippage_each_side": .002,
+                    "risk_percent": .5, "initial_equity": 10000, "max_hold_bars": 120,
+                    "execution": "M1 OHLC, one-minute pending; SL first on ambiguous paths",
+                    "sizing": "continuous fixed risk, not Kelly; no broker lot/margin simulation",
+                    "swap": "not modeled"}
                 (args.output / f"{key}.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
                 for strategy, segments in result["results"].items():
                     for segment, stats in segments.items():

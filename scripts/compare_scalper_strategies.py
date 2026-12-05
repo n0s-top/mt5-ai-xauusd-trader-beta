@@ -9,9 +9,9 @@ from pathlib import Path
 
 import pandas as pd
 
+from src.research.qualification import assess_research
 from src.research.scalper_comparison import compare
 from src.research.tick_replay import TickReplay
-from src.research.qualification import assess_research
 
 
 def main():

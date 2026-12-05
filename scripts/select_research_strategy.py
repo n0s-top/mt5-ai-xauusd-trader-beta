@@ -21,49 +21,49 @@ def main():
     records = []
     for name, group in common.groupby("strategy"):
         assert set(group.case) == expected_cases and len(group) == 4
-        records.append(dict(strategy=name, minimum_trades=int(group.trades.min()),
-            worst_expectancy_r=float(group.expectancy_r.min()),
-            worst_return_percent=float(group.return_percent.min()),
-            max_closed_trade_dd_percent=float(group.max_closed_trade_drawdown_percent.max()),
-            qualifies=bool((group.trades >= 30).all() and (group.expectancy_r > 0).all()
-                           and (group.profit_factor > 1).all() and (group.return_percent > 0).all())))
+        records.append({"strategy": name, "minimum_trades": int(group.trades.min()),
+            "worst_expectancy_r": float(group.expectancy_r.min()),
+            "worst_return_percent": float(group.return_percent.min()),
+            "max_closed_trade_dd_percent": float(group.max_closed_trade_drawdown_percent.max()),
+            "qualifies": bool((group.trades >= 30).all() and (group.expectancy_r > 0).all()
+                           and (group.profit_factor > 1).all() and (group.return_percent > 0).all())})
     scalpers = pd.DataFrame(records).sort_values("worst_expectancy_r", ascending=False)
     daily = pd.read_csv(paths[3])
     daily = daily[daily.scenario != "execution_only"]
     daily_rows = []
     for name, group in daily.groupby("method"):
-        daily_rows.append(dict(strategy=name, minimum_cagr_percent=float(group.cagr_percent.min()),
-            max_daily_close_dd_percent=float(group.daily_close_drawdown_percent.max()),
-            conservative_return_dd=float(group.cagr_percent.min() / group.daily_close_drawdown_percent.max()),
-            qualifies=bool((group.cagr_percent > 0).all() and (group.daily_close_drawdown_percent <= 10).all())))
+        daily_rows.append({"strategy": name, "minimum_cagr_percent": float(group.cagr_percent.min()),
+            "max_daily_close_dd_percent": float(group.daily_close_drawdown_percent.max()),
+            "conservative_return_dd": float(group.cagr_percent.min() / group.daily_close_drawdown_percent.max()),
+            "qualifies": bool((group.cagr_percent > 0).all() and (group.daily_close_drawdown_percent <= 10).all())})
     daily_table = pd.DataFrame(daily_rows).sort_values("conservative_return_dd", ascending=False)
     eligible = daily_table[daily_table.qualifies]
     preferred = eligible.iloc[0].strategy if len(eligible) else None
     crossyear = pd.read_csv(paths[2])
     crossyear = crossyear[(crossyear.segment == "holdout") & crossyear.case.str.startswith("histdata_")]
     assert set(crossyear.case) == {f"histdata_{year}_{case}" for year in (2024, 2025) for case in ("fee", "stress")}
-    result = dict(scope="Observed candidate set only; no independent unseen validation",
-        intraday_criteria="At least 30 trades per case, positive expectancy/return, PF>1 in all four matched cases",
-        daily_criteria="All cost-inclusive cases positive CAGR, DD<=10%; rank min CAGR / max DD",
-        scalping_selected=None if not scalpers.qualifies.any() else scalpers[scalpers.qualifies].iloc[0].strategy,
-        daily_preferred=preferred,
-        scalping=json.loads(scalpers.to_json(orient="records")),
-        daily=json.loads(daily_table.to_json(orient="records")),
-        engulfing_crossyear=json.loads(crossyear.to_json(orient="records")),
-        sources={str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in paths})
+    result = {"scope": "Observed candidate set only; no independent unseen validation",
+        "intraday_criteria": "At least 30 trades per case, positive expectancy/return, PF>1 in all four matched cases",
+        "daily_criteria": "All cost-inclusive cases positive CAGR, DD<=10%; rank min CAGR / max DD",
+        "scalping_selected": None if not scalpers.qualifies.any() else scalpers[scalpers.qualifies].iloc[0].strategy,
+        "daily_preferred": preferred,
+        "scalping": json.loads(scalpers.to_json(orient="records")),
+        "daily": json.loads(daily_table.to_json(orient="records")),
+        "engulfing_crossyear": json.loads(crossyear.to_json(orient="records")),
+        "sources": {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in paths}}
     output = Path("reports/strategy_selection")
     output.mkdir(parents=True, exist_ok=True)
     (output / "selection.json").write_text(json.dumps(result, indent=2, allow_nan=False), encoding="utf-8")
     lines = ["# Chọn chiến lược từ dữ liệu đã có", "", "Ngày đánh giá: 01/11/2026.", "",
         "## Scalping: chưa có ứng viên đạt", "",
-        "So sánh năm ứng viên trên cùng bốn ca: MT5 09–10/2026 và HistData 2026, mỗi nguồn có spread gốc và tăng 50%, cùng phí giả định 0,10 và slippage 0,002 mỗi chiều. Cùng risk 0,5%, chia 70/30, warm-up 3.300 M1, reset vốn 10.000 USD mỗi phần. Không gộp các nguồn trùng thời kỳ thành mẫu độc lập.", "",
+        "So sánh năm ứng viên trên cùng bốn ca: MT5 09-10/2026 và HistData 2026, mỗi nguồn có spread gốc và tăng 50%, cùng phí giả định 0,10 và slippage 0,002 mỗi chiều. Cùng risk 0,5%, chia 70/30, warm-up 3.300 M1, reset vốn 10.000 USD mỗi phần. Không gộp các nguồn trùng thời kỳ thành mẫu độc lập.", "",
         "Quy tắc sàng lọc lần này: mỗi ca có ít nhất 30 lệnh, kỳ vọng R và return dương, PF > 1 ở cả bốn ca. Mốc 30 chỉ là ngưỡng thực dụng, không chứng minh ý nghĩa thống kê. Đây là đánh giá lại dữ liệu đã xem, không phải tiêu chí được đăng ký trước hay kiểm định ngoài mẫu độc lập.", "",
         "| Chiến lược | Ít lệnh nhất/ca | Kỳ vọng R xấu nhất | Return xấu nhất | DD đóng lệnh cao nhất | Đạt |",
         "|---|---:|---:|---:|---:|---|"]
     for row in scalpers.itertuples():
         lines.append(f"| {row.strategy} | {row.minimum_trades} | {row.worst_expectancy_r:+.3f} | {row.worst_return_percent:+.2f}% | {row.max_closed_trade_dd_percent:.2f}% | {'Có' if row.qualifies else 'Không'} |")
     lines += ["", "Thứ tự bảng chỉ theo kỳ vọng R trong ca xấu nhất; không phải chứng minh chiến lược đứng đầu có lợi thế. Ngay cả bỏ điều kiện 30 lệnh, các ứng viên vẫn không đạt vì có ca kỳ vọng âm.", "",
-        "## Bổ sung engulfing trên 2024–2025", "",
+        "## Bổ sung engulfing trên 2024-2025", "",
         "Giữ nguyên mọi tham số từ lần thử 2026; không tìm lại ngưỡng để sửa kết quả. Đây là kiểm tra độ ổn định thêm, chưa phải dữ liệu thị trường mới.", "",
         "| Ca | Lệnh holdout | PF | Return | DD đóng lệnh |",
         "|---|---:|---:|---:|---:|"]
@@ -88,7 +88,7 @@ def main():
         "Nguồn: `reports/scalper_alternatives/`, `reports/session_engulfing/`, `reports/session_engulfing_crossyear/`, `reports/published_strategies/`. JSON kết luận và hash CSV đầu vào: `reports/strategy_selection/selection.json`.", "",
         "Đọc thêm: [scalping đồng điều kiện](SCALPER_ALTERNATIVES_BACKTEST.md), [quy tắc engulfing](SESSION_ENGULFING_BACKTEST.md), [D1 và nguồn nghiên cứu](PUBLISHED_STRATEGIES_CHECK.md), [ORB phiên](SCALPING_CANDIDATES_CHECK.md), [các bản regime](MULTISOURCE_BACKTEST_RESULTS.md), [Donchian M1](DONCHIAN_M1_BACKTEST.md).", ""]
     Path("docs/STRATEGY_SELECTION.md").write_text("\n".join(lines), encoding="utf-8")
-    print(json.dumps(dict(scalping=result["scalping_selected"], daily=preferred)))
+    print(json.dumps({"scalping": result["scalping_selected"], "daily": preferred}))
     print(scalpers.to_string(index=False))
     print(crossyear[["case", "trades", "return_percent"]].to_string(index=False))
 

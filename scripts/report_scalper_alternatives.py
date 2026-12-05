@@ -51,7 +51,7 @@ def main():
         "- `pullback`: M1 hồi/vượt lại EMA21, màu nến/RSI/ADX xác nhận; M5 EMA9/21 và M15 close/EMA200 đồng hướng.",
         "- `m5_m1`: cùng xác nhận M1, M5 chọn hướng; M15 chỉ là bối cảnh. `m5_m1_quality` thêm độ dốc/tách EMA M5 và giới hạn đuổi giá M1.",
         "- Các bản pullback không giới hạn một tín hiệu đầu phiên như ORB. Tất cả vẫn dùng bộ lọc spread, nến bất thường và tính hợp lệ dữ liệu.",
-        "- MT5: 50.000 nến M1 tháng 09–10/2026, spread lịch sử nhân 0,001. HistData 2026: 286.270 nến, spread giả định 0,24; hai nguồn trùng giai đoạn, không độc lập.",
+        "- MT5: 50.000 nến M1 tháng 09-10/2026, spread lịch sử nhân 0,001. HistData 2026: 286.270 nến, spread giả định 0,24; hai nguồn trùng giai đoạn, không độc lập.",
         "- `fee`: commission khứ hồi giả định 0,10 đơn vị giá; `stress`: cùng phí, spread tăng 50%. Cả hai có slippage bất lợi 0,002 mỗi chiều. Chưa xác minh phí broker, chưa tính swap.",
         "- Mỗi nguồn làm ấm 3.300 nến rồi chia thời gian 70/30. Reset vốn 10.000 USD riêng mỗi phần; risk 0,5% mỗi lệnh, một vị thế, lot liên tục. Return là của phần kiểm tra, không phải theo năm.",
         "- Dùng cùng hàm future_entry với terminal; chờ phá high/low nến tín hiệu. Mô phỏng OHLC chờ một phút, khác live 15 giây; SL trước khi không rõ thứ tự chạm SL/TP. Thoát sau tối đa 120 nến hoặc cuối phần; gap thoát ở open kế tiếp.",

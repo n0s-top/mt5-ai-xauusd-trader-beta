@@ -2,7 +2,7 @@ from src.research.qualification import assess_research
 
 
 def assess(**changes):
-    stats = dict(trades=100, expectancy_r=.1, profit_factor=1.2, return_percent=3)
+    stats = {"trades": 100, "expectancy_r": .1, "profit_factor": 1.2, "return_percent": 3}
     stats.update(changes)
     return assess_research({"results": {"candidate": {"development": {}, "holdout": stats}}})["candidate"]
 
