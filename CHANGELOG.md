@@ -202,6 +202,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Kalman/OU regime classifier + SMC structure detector
 - **P0/P2**: GPU health check + Deflated Sharpe / PBO stats
 - **execution**: Idempotency, partial-fill handling, reconnect
+- Dependency-light quick backtest with realistic costs
+- One-command M15 pipeline (M1 download -> resample -> backtest)
 
 ### Changed
 - Optimized `FeatureEngineer` technical analysis pipeline, achieving ~17% reduction in latency.
@@ -1809,6 +1811,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **config**: Add default=0 to mt5_login for test compatibility
 - Align runtime and dependency pins
 - **resample**: Keep complete trailing bar, drop only genuinely partial bars
+- **ci**: Harmonize deps and apply ruff format (unblock CI)
 
 ### Security
 - Remove vulnerable socketio dependency chain
